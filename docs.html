@@ -67,7 +67,7 @@
       <a class="nav-a sub" href="#mcp-conversas">Conversas de WhatsApp</a>
       <a class="nav-a sub" href="#mcp-escopos">Permissões</a>
       <a class="nav-a sub" href="#mcp-erros">Erros e limites</a>
-      <a class="nav-a sub" href="#mcp-receitas">Receitas por ferramenta</a>
+      <a class="nav-a sub" href="#mcp-configuracao">Configuração por ferramenta</a>
       <a class="nav-a sub" href="#mcp-mudancas">Registro de mudanças</a>
       <p class="nav-g">CRM</p>
       <a class="nav-a" href="#webhooks">Webhooks de entrada</a>
@@ -600,7 +600,7 @@ for (let page = 1; ; page++) {
           <h3>Claude Code</h3>
           <pre data-code data-lang="bash" data-title="Terminal">claude mcp add --transport http buscalead https://api.buscalead.com/mcp \
   --header "Authorization: Bearer bl_SUA_CHAVE"</pre>
-          <p class="text-sm text-zinc-500">Dentro do Claude Code, rode <code>/mcp</code> para conferir o status. Outras ferramentas: veja <a class="lnk" href="#mcp-receitas">Receitas</a>.</p>
+          <p class="text-sm text-zinc-500">Dentro do Claude Code, rode <code>/mcp</code> para conferir o status. Outras ferramentas: veja <a class="lnk" href="#mcp-configuracao">Configuração por ferramenta</a>.</p>
 
           <p class="text-sm text-zinc-500">Limite de 60 chamadas de ferramenta por minuto por chave. Consultas à base
             consomem créditos como na API; as ferramentas de CRM não consomem.</p>
@@ -1004,8 +1004,8 @@ for (let page = 1; ; page++) {
           <p>Datas e horários seguem o ISO 8601 com fuso, por exemplo <code>2026-12-21T09:00:00-03:00</code> (nas respostas, em UTC). Telefones brasileiros: DDD + número, com ou sem o <code>55</code>, ex.: <code>11999990000</code>. Nas respostas saem no formato com país e DDD, como <code>5511999990000</code>.</p>
         </section>
 
-        <section id="mcp-receitas" class="dsec">
-          <h2>Receitas por ferramenta</h2>
+        <section id="mcp-configuracao" class="dsec">
+          <h2>Configuração por ferramenta</h2>
 
           <h3>Claude Code</h3>
           <pre data-code data-lang="bash" data-title="Terminal">claude mcp add --transport http buscalead https://api.buscalead.com/mcp \
