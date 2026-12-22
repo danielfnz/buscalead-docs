@@ -7,6 +7,7 @@
 - API REST v2: https://docs.buscalead.com/docs.html
 - Servidor MCP (Streamable HTTP): https://api.buscalead.com/mcp
 - Documentação do MCP: https://docs.buscalead.com/docs.html#mcp
+- MCP com ChatGPT e OpenAI (API Responses, Codex): https://docs.buscalead.com/docs.html#mcp-chatgpt
 - Painel do cliente: https://buscalead.com/api/painel
 - Post de lançamento do MCP: https://buscalead.com/blog/mcp-buscalead-claude-code-codex-hermes-openclaw
 

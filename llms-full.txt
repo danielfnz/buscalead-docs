@@ -37,6 +37,11 @@ Codex (~/.codex/config.toml):
 url = "https://api.buscalead.com/mcp"
 bearer_token_env_var = "BUSCALEAD_API_KEY"
 
+ChatGPT e OpenAI (https://docs.buscalead.com/docs.html#mcp-chatgpt):
+- API Responses: tools=[{"type":"mcp","server_label":"buscalead","server_url":"https://api.buscalead.com/mcp","authorization":"bl_SUA_CHAVE","require_approval":"always"}]. A chave da OpenAI vai no header Authorization; a do BuscaLead no campo authorization, em toda requisição. Use allowed_tools para restringir a ferramentas de leitura.
+- Codex: a configuração acima funciona igual.
+- App do ChatGPT (Business e Enterprise/Edu): aceita OAuth ou sem autenticação; o login por OAuth do BuscaLead chega em breve.
+
 Hermes Agent (~/.hermes/config.yaml):
 mcp_servers:
   buscalead:

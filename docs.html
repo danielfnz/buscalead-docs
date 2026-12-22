@@ -62,6 +62,7 @@
       <p class="nav-g">Agentes de IA</p>
       <a class="nav-a" href="#mcp">MCP</a>
       <a class="nav-a sub" href="#mcp-conectar">Conectar</a>
+      <a class="nav-a sub" href="#mcp-chatgpt">ChatGPT e OpenAI</a>
       <a class="nav-a sub" href="#mcp-ferramentas">Base de empresas</a>
       <a class="nav-a sub" href="#mcp-crm">Ferramentas de CRM</a>
       <a class="nav-a sub" href="#mcp-conversas">Conversas de WhatsApp</a>
@@ -600,10 +601,73 @@ for (let page = 1; ; page++) {
           <h3>Claude Code</h3>
           <pre data-code data-lang="bash" data-title="Terminal">claude mcp add --transport http buscalead https://api.buscalead.com/mcp \
   --header "Authorization: Bearer bl_SUA_CHAVE"</pre>
-          <p class="text-sm text-zinc-500">Dentro do Claude Code, rode <code>/mcp</code> para conferir o status. Outras ferramentas: veja <a class="lnk" href="#mcp-receitas">Receitas</a>.</p>
+          <p class="text-sm text-zinc-500">Dentro do Claude Code, rode <code>/mcp</code> para conferir o status. Outras ferramentas: veja <a class="lnk" href="#mcp-receitas">Receitas</a> e <a class="lnk" href="#mcp-chatgpt">ChatGPT e OpenAI</a>.</p>
 
           <p class="text-sm text-zinc-500">Limite de 60 chamadas de ferramenta por minuto por chave. Consultas à base
             consomem créditos como na API; as ferramentas de CRM não consomem.</p>
+        </section>
+
+        <section id="mcp-chatgpt" class="dsec">
+          <h2>ChatGPT e OpenAI</h2>
+          <p>Hoje você usa o BuscaLead com a OpenAI pela <strong>API Responses</strong> ou pelo <strong>Codex</strong>.
+            O app do ChatGPT chega em breve.</p>
+
+          <h3>API Responses</h3>
+          <p>Declare o servidor como ferramenta <code class="ic">mcp</code>. A chave da OpenAI vai no header
+            <code class="ic">Authorization</code> da requisição; a chave do BuscaLead vai no campo
+            <code class="ic">authorization</code> da ferramenta, em toda requisição.</p>
+          <pre data-code data-lang="bash" data-title="curl">curl https://api.openai.com/v1/responses \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -d '{
+    "model": "SEU_MODELO",
+    "tools": [{
+      "type": "mcp",
+      "server_label": "buscalead",
+      "server_url": "https://api.buscalead.com/mcp",
+      "authorization": "bl_SUA_CHAVE",
+      "require_approval": "always"
+    }],
+    "input": "Quantas farmácias ativas existem em Campinas?"
+  }'</pre>
+          <pre data-code data-lang="python" data-title="Python (SDK openai)">import os
+from openai import OpenAI
+
+client = OpenAI()  # usa OPENAI_API_KEY
+
+resp = client.responses.create(
+    model="SEU_MODELO",
+    tools=[{
+        "type": "mcp",
+        "server_label": "buscalead",
+        "server_url": "https://api.buscalead.com/mcp",
+        "authorization": os.environ["BUSCALEAD_API_KEY"],
+        "require_approval": "always",
+    }],
+    input="Liste os leads do meu CRM que estão na etapa Novo.",
+)
+print(resp.output_text)</pre>
+
+          <h3>Codex</h3>
+          <p>Guarde a chave no ambiente (<code class="ic">export BUSCALEAD_API_KEY=bl_SUA_CHAVE</code>) e adicione ao
+            <code class="ic">~/.codex/config.toml</code>:</p>
+          <pre data-code data-lang="text" data-title="~/.codex/config.toml">[mcp_servers.buscalead]
+url = "https://api.buscalead.com/mcp"
+bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
+
+          <h3>App do ChatGPT</h3>
+          <p>O app do ChatGPT (planos Business e Enterprise/Edu, na web) conecta servidores MCP por OAuth ou sem
+            autenticação. O BuscaLead usa chave de API e o login por OAuth chega em breve. Até lá, use a API Responses
+            ou o Codex, acima.</p>
+
+          <h3>Dicas</h3>
+          <ul class="list-disc pl-6 space-y-1">
+            <li>Use <code class="ic">"require_approval": "always"</code> nas ferramentas que enviam mensagens, como
+              <code>responder_conversa</code>. Para liberar só algumas:
+              <code class="ic">{"never": {"tool_names": ["buscar_empresas"]}}</code>.</li>
+            <li>Restrinja a chave a ferramentas de leitura com <code class="ic">"allowed_tools": ["listar_etapas", "buscar_leads", "consultar_lead"]</code>.</li>
+            <li>Crie uma chave por integração, só com as permissões de que ela precisa (veja <a class="lnk" href="#mcp-escopos">Permissões</a>).</li>
+          </ul>
         </section>
 
         <section id="mcp-ferramentas" class="dsec">
