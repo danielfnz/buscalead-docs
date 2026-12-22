@@ -66,6 +66,7 @@
       <a class="nav-a sub" href="#mcp-ferramentas">Base de empresas</a>
       <a class="nav-a sub" href="#mcp-crm">Ferramentas de CRM</a>
       <a class="nav-a sub" href="#mcp-conversas">Conversas de WhatsApp</a>
+      <a class="nav-a sub" href="#mcp-campanhas">Campanhas de WhatsApp</a>
       <a class="nav-a sub" href="#mcp-escopos">Permissões</a>
       <a class="nav-a sub" href="#mcp-erros">Erros e limites</a>
       <a class="nav-a sub" href="#mcp-receitas">Receitas por ferramenta</a>
@@ -663,7 +664,7 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           <h3>Dicas</h3>
           <ul class="list-disc pl-6 space-y-1">
             <li>Use <code class="ic">"require_approval": "always"</code> nas ferramentas que enviam mensagens, como
-              <code>responder_conversa</code>. Para liberar só algumas:
+              <code>responder_conversa</code>. Faça o mesmo com <code>disparar_campanha</code>: assim o disparo só acontece depois do seu aval. Para liberar só algumas:
               <code class="ic">{"never": {"tool_names": ["buscar_empresas"]}}</code>.</li>
             <li>Restrinja a chave a ferramentas de leitura com <code class="ic">"allowed_tools": ["listar_etapas", "buscar_leads", "consultar_lead"]</code>.</li>
             <li>Crie uma chave por integração, só com as permissões de que ela precisa (veja <a class="lnk" href="#mcp-escopos">Permissões</a>).</li>
@@ -1008,6 +1009,170 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           <p>Regras do canal: o MCP envia só texto. Em canais da API oficial da Meta, fora da janela de 24h desde a última mensagem do lead a resposta é recusada com <code>janela_fechada</code> (só template reabre a conversa, e isso não é feito pelo MCP). Se um atendente humano está na conversa, o envio é recusado com <code>atendimento_humano</code>. A resposta sai pelo canal da última conversa com o lead e, ao enviar, o agente de IA daquele lead é pausado.</p>
         </section>
 
+        <section id="mcp-campanhas" class="dsec">
+          <h2>Campanhas de WhatsApp</h2>
+          <p>Nove ferramentas para criar, disparar e acompanhar campanhas, e para gerenciar modelos de mensagem da Meta. Não consomem créditos. Atuam sempre na organização da chave; o id de outra organização responde <code>nao_encontrado</code>. Textos da sua organização (nome de campanha, corpo de modelo) vêm marcados como conteúdo da organização.</p>
+
+          <h3>Regras das campanhas pelo MCP</h3>
+          <ul>
+            <li><strong>Até 50 contatos por campanha.</strong> O público é <strong>congelado</strong> ao criar (ou ao trocar o público): quem entrar na sua base depois não entra na campanha.</li>
+            <li><strong>Aprovação no painel</strong> (aba <strong>MCP</strong>): por padrão, <code>disparar_campanha</code> não envia nada. Ele cria um pedido com o conteúdo, o público, a estimativa de custo e a contagem de leads sem variável; um proprietário ou administrador aprova ou rejeita. O pedido <strong>expira em 24 horas</strong>.</li>
+            <li><strong>Qualquer edição pede nova aprovação</strong>: alterar a campanha com <code>atualizar_campanha</code> invalida o pedido aberto, e você dispara de novo.</li>
+            <li><strong>Limite diário compartilhado</strong> com as respostas de <code>responder_conversa</code>: campanhas e respostas dividem o mesmo teto do dia. Ao atingi-lo, a campanha segue no dia seguinte.</li>
+            <li><strong>Dias e horários de envio</strong> definidos no painel: fora deles a campanha espera o horário (não é erro).</li>
+            <li><strong>Opt-in e não contatar</strong>: quem pediu para não ser contatado nunca recebe; sem opt-in, só recebe quem já escreveu para você (se a regra estiver ligada). Esses leads aparecem na prévia como excluídos, com o motivo.</li>
+            <li><strong>Parar todos os envios do MCP</strong> pausa também as campanhas em andamento e expira os pedidos abertos.</li>
+            <li><strong>Sem repetição</strong>: o mesmo contato nunca recebe a mesma campanha duas vezes (vale também para follow-ups e recorrência).</li>
+            <li><strong>Recursos liberados</strong> sob as mesmas regras: follow-ups, teste A/B, agendamento e recorrência.</li>
+            <li><strong>Canal Meta</strong> exige um modelo <strong>aprovado</strong>; <strong>canal Evolution</strong> usa texto livre. Ao criar um modelo com <code>criar_modelo</code>, ele vai direto à Meta para revisão (de minutos a horas).</li>
+          </ul>
+          <div class="tbl"><table>
+            <thead><tr><th>Ferramenta</th><th>Permissão</th><th>O que faz</th></tr></thead>
+            <tbody>
+              <tr><td><code>listar_modelos</code></td><td><code>campanhas:ler</code></td><td>Modelos de um canal Meta, com status.</td></tr>
+              <tr><td><code>criar_modelo</code></td><td><code>campanhas:gerenciar</code></td><td>Cria um modelo e o envia à Meta para revisão.</td></tr>
+              <tr><td><code>listar_campanhas</code></td><td><code>campanhas:ler</code></td><td>Lista as campanhas da organização.</td></tr>
+              <tr><td><code>criar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Cria um rascunho com prévia. Não envia.</td></tr>
+              <tr><td><code>atualizar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Edita o rascunho.</td></tr>
+              <tr><td><code>disparar_campanha</code></td><td><code>campanhas:disparar</code></td><td>Pede a aprovação (padrão) ou inicia o envio.</td></tr>
+              <tr><td><code>pausar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Pausa uma campanha enviando ou agendada.</td></tr>
+              <tr><td><code>consultar_campanha</code></td><td><code>campanhas:ler</code></td><td>Andamento e resultado de uma campanha.</td></tr>
+              <tr><td><code>relatorio_resultados</code></td><td><code>campanhas:ler</code></td><td>Resultados de um período.</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>listar_modelos</h3>
+          <p>Permissão <code>campanhas:ler</code>. Parâmetro obrigatório: <code>canal_id</code> (canal Meta; veja <code>consultar_whatsapp</code>). Mostra até 100 modelos; só os <code>APPROVED</code> servem em campanhas. Em canal Evolution a lista vem vazia, com um aviso.</p>
+          <pre data-code data-lang="json" data-title="Chamada">{ "canal_id": "99999999-9999-4999-8999-999999999999" }</pre>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "modelos": [{
+    "nome": "oferta_dezembro", "idioma": "pt_BR", "categoria": "MARKETING", "status": "APPROVED", "variaveis": 1,
+    "corpo": { "texto": "Olá {{1}}, temos uma condição especial neste mês.", "origem_conteudo": "organizacao" }
+  }]
+}</pre>
+          <p>Erros: <code>nao_encontrado</code>, <code>parametro_invalido</code> (canal sem conta WhatsApp Business), <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>criar_modelo</h3>
+          <p>Permissão <code>campanhas:gerenciar</code>. Cria o modelo direto na Meta, com a mesma validação do painel; o botão "Não tenho interesse" é adicionado automaticamente. Não envia mensagem a nenhum lead.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>canal_id</code></td><td>Obrigatório. Canal Meta (uuid).</td></tr>
+              <tr><td><code>nome</code></td><td>Obrigatório, texto de 1 a 512 caracteres, em minúsculas com underscore.</td></tr>
+              <tr><td><code>idioma</code></td><td>Opcional, padrão <code>pt_BR</code>.</td></tr>
+              <tr><td><code>categoria</code></td><td>Obrigatório: <code>MARKETING</code> ou <code>UTILITY</code>. A Meta pode reclassificar.</td></tr>
+              <tr><td><code>corpo</code></td><td>Obrigatório, 1 a 1.024 caracteres. Variáveis <code>{{1}}</code>, <code>{{2}}</code>... sem começar nem terminar o texto por variável.</td></tr>
+              <tr><td><code>cabecalho</code>, <code>rodape</code></td><td>Opcionais, até 60 caracteres.</td></tr>
+              <tr><td><code>chave_idempotencia</code></td><td>Obrigatória, 8 a 128 caracteres. Repetir a mesma chave com os mesmos dados não repete o efeito.</td></tr>
+            </tbody>
+          </table></div>
+          <pre data-code data-lang="json" data-title="Chamada">{
+  "canal_id": "99999999-9999-4999-8999-999999999999", "nome": "oferta_dezembro", "categoria": "MARKETING",
+  "corpo": "Olá {{1}}, temos uma condição especial neste mês.", "chave_idempotencia": "criar-modelo-2026-12-22-01"
+}</pre>
+          <pre data-code data-lang="json" data-title="Resposta">{ "modelo_id": "1234567890", "nome": "oferta_dezembro", "idioma": "pt_BR", "categoria": "MARKETING", "status": "PENDING" }</pre>
+          <p>A aprovação da Meta leva de minutos a horas; acompanhe com <code>listar_modelos</code>. Se a Meta reclassificar a categoria, a resposta traz um <code>aviso</code>. Se não for possível confirmar a criação, o erro é <code>erro_interno</code> com <code>pode_tentar_de_novo</code>: confira com <code>listar_modelos</code> antes de repetir. Erros: <code>parametro_invalido</code> (modelo inválido ou recusado pela Meta), <code>nao_encontrado</code>, <code>conflito</code> (chave reutilizada com outros dados), <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>listar_campanhas</h3>
+          <p>Permissão <code>campanhas:ler</code>. Lista as campanhas da organização (do MCP e do painel), das mais recentes para as mais antigas.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>status</code></td><td>Opcional: <code>draft</code>, <code>scheduled</code>, <code>sending</code>, <code>paused</code> ou <code>completed</code>.</td></tr>
+              <tr><td><code>limite</code>, <code>cursor</code></td><td>20 por página (máximo 100). Enquanto <code>proximo_cursor</code> não for <code>null</code>, envie-o sem alterar em <code>cursor</code>.</td></tr>
+            </tbody>
+          </table></div>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "campanhas": [{ "id": "55555555-5555-4555-8555-555555555555", "nome": "Oferta de dezembro", "status": "draft", "criada_via": "mcp",
+    "canal_tipo": "WHATSAPP-BUSINESS", "criada_em": "2026-12-22T13:00:00.000Z", "total": null, "enviadas": null }],
+  "proximo_cursor": null
+}</pre>
+          <p>Erros: <code>parametro_invalido</code> (cursor inválido), <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>criar_campanha</h3>
+          <p>Permissão <code>campanhas:gerenciar</code>. Cria uma campanha em <strong>rascunho</strong> e devolve uma prévia. <strong>Não envia nada.</strong> Respeita o limite de campanhas do seu plano.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>nome</code></td><td>Obrigatório, 1 a 120 caracteres.</td></tr>
+              <tr><td><code>canal_ids</code></td><td>Obrigatório na criação: 1 a 5 canais (<code>consultar_whatsapp</code>), todos do mesmo tipo (Meta ou Evolution).</td></tr>
+              <tr><td><code>lead_ids</code> ou <code>lista_id</code></td><td>Público: 1 a 50 leads, ou uma lista salva que resolva a no máximo 50.</td></tr>
+              <tr><td><code>mensagem</code></td><td>Canal Evolution: texto livre de 1 a 1.024 caracteres, com <code>{primeiro_nome}</code>, <code>{nome_completo}</code>, <code>{empresa}</code>, <code>{cargo}</code>, <code>{segmento}</code>, <code>{email}</code>.</td></tr>
+              <tr><td><code>modelo</code></td><td>Canal Meta: <code>{ nome, idioma, variaveis: { cabecalho, corpo } }</code>. Cada variável é <code>{ "campo": "primeiro_nome" }</code> (do lead) ou <code>{ "texto": "..." }</code> (fixo, até 200 caracteres). Lead sem o dado fica de fora; nunca vai em branco.</td></tr>
+              <tr><td><code>variantes_ab</code></td><td>Teste A/B: exatamente 2 variantes (<code>mensagem</code> ou <code>modelo</code>). Não combine com <code>mensagem</code>/<code>modelo</code>.</td></tr>
+              <tr><td><code>follow_ups</code></td><td>Até 5, cada um com <code>mensagem</code>, <code>apos</code> (1 a 30) e <code>unidade</code> (<code>horas</code> ou <code>dias</code>).</td></tr>
+              <tr><td><code>agente_id</code></td><td>Agente de IA que conduz as respostas. Obrigatório para disparar.</td></tr>
+              <tr><td><code>agendar_para</code></td><td>Início agendado, ISO 8601 com fuso, no futuro.</td></tr>
+              <tr><td><code>recorrencia</code></td><td><code>tipo</code> (<code>diaria</code>, <code>semanal</code>, <code>mensal</code>), <code>hora</code> (HH:MM, Brasília), <code>inicio</code> (YYYY-MM-DD) e, conforme o tipo, <code>intervalo_dias</code> (1 a 30), <code>dias_semana</code> ou <code>dia_do_mes</code> (1 a 28); <code>fim</code> opcional. Repete para o mesmo público congelado.</td></tr>
+              <tr><td><code>chave_idempotencia</code></td><td>Obrigatória, 8 a 128 caracteres.</td></tr>
+            </tbody>
+          </table></div>
+          <pre data-code data-lang="json" data-title="Chamada">{
+  "nome": "Oferta de dezembro", "canal_ids": ["99999999-9999-4999-8999-999999999999"],
+  "lead_ids": ["44444444-4444-4444-8444-444444444444", "66666666-6666-4666-8666-666666666666"],
+  "modelo": { "nome": "oferta_dezembro", "idioma": "pt_BR", "variaveis": { "corpo": [{ "campo": "primeiro_nome" }] } },
+  "agente_id": "77777777-7777-4777-8777-777777777777", "chave_idempotencia": "campanha-dez-2026-12-22-01"
+}</pre>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "draft",
+  "previa": {
+    "audience_count": 2, "sendable_count": 1, "excluded_count": 1,
+    "excluded_by_reason": { "nao_contatar": 1 },
+    "excluded": [{ "lead_id": "66666666-6666-4666-8666-666666666666", "motivo": "nao_contatar" }],
+    "empty_variable_count": 0, "estimated_cost_brl": 0.36, "template_category": "MARKETING"
+  }
+}</pre>
+          <p>A prévia mostra quantos vão receber e quem fica de fora (<code>nao_contatar</code>, <code>sem_opt_in</code>, <code>sem_telefone</code>, <code>variavel_vazia</code>, <code>lead_removido</code>), com o custo estimado na Meta. Se a prévia falhar, a campanha é criada mesmo assim e a resposta traz um <code>aviso</code>. Erros: <code>parametro_invalido</code> (público acima de 50, canais de tipos diferentes, modelo ou texto incompatível com o canal), <code>nao_encontrado</code> (canal, lead, lista ou agente de outra organização), <code>limite_atingido</code> (campanhas do plano), <code>conflito</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>atualizar_campanha</h3>
+          <p>Permissão <code>campanhas:gerenciar</code>. Altera uma campanha criada pelo MCP enquanto ela é rascunho. Informe <code>campanha_id</code> e só o que muda: <code>nome</code> e os mesmos campos de <code>criar_campanha</code> (sem <code>chave_idempotencia</code>). Ao menos um campo é obrigatório. Trocar o público substitui o anterior (também até 50 leads).</p>
+          <pre data-code data-lang="json" data-title="Chamada">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "nome": "Oferta de dezembro (2ª versão)" }</pre>
+          <pre data-code data-lang="json" data-title="Resposta">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "draft", "aprovacao_invalidada": true, "previa": { "audience_count": 2, "sendable_count": 1, "excluded_count": 1, "estimated_cost_brl": 0.36 } }</pre>
+          <p><code>aprovacao_invalidada: true</code> indica que havia um pedido aberto: chame <code>disparar_campanha</code> de novo. Erros: <code>conflito</code> (campanha do painel, ou já disparada ou pausada), <code>parametro_invalido</code>, <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>disparar_campanha</h3>
+          <p>Permissão <code>campanhas:disparar</code> (separada de propósito: dá para deixar um assistente montar campanhas sem poder dispará-las). Parâmetros obrigatórios: <code>campanha_id</code> e <code>chave_idempotencia</code> (8 a 128 caracteres). Dispara um rascunho ou retoma uma campanha pausada. A campanha precisa ter <code>agente_id</code>.</p>
+          <pre data-code data-lang="json" data-title="Chamada">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "chave_idempotencia": "disparo-dez-2026-12-22-01" }</pre>
+          <pre data-code data-lang="json" data-title="Resposta (aprovação ligada, padrão)">{
+  "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "aguardando_aprovacao",
+  "aprovacao_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "expira_em": "2026-12-23T13:05:00.000Z",
+  "previa": { "audience_count": 2, "sendable_count": 1, "excluded_count": 1, "estimated_cost_brl": 0.36 }
+}</pre>
+          <pre data-code data-lang="json" data-title="Resposta (aprovação desligada)">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "enviando", "previa": { "audience_count": 2, "sendable_count": 1 } }</pre>
+          <p>Com <code>aguardando_aprovacao</code>, avise o usuário para aprovar na aba <strong>MCP</strong> do painel e <strong>não repita a chamada</strong>. Se a campanha tem <code>agendar_para</code>, o status é <code>agendada</code>. Cada mensagem ainda passa pelas travas (não contatar, opt-in, limite diário, horário). Erros: <code>envios_pausados</code>, <code>parametro_invalido</code> (sem agente, nenhum lead pode receber, canal desconectado ou modelo não aprovado), <code>conflito</code> (campanha do painel ou em outro status), <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>pausar_campanha</h3>
+          <p>Permissão <code>campanhas:gerenciar</code>. Parâmetro: <code>campanha_id</code>. Pausa uma campanha (do MCP ou do painel) que está enviando ou agendada; o envio para antes do próximo lead. Já pausada: sem efeito. Para retomar uma campanha do MCP, use <code>disparar_campanha</code>.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "paused", "alterada": true }</pre>
+          <p>Erros: <code>conflito</code> (campanha em outro status), <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>consultar_campanha</h3>
+          <p>Permissão <code>campanhas:ler</code>. Parâmetro: <code>campanha_id</code>. Status e números de uma campanha (do MCP ou do painel). Respostas contam só mensagens reais recebidas do lead depois do envio; resposta automática não entra.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "campanha_id": "55555555-5555-4555-8555-555555555555", "nome": "Oferta de dezembro", "status": "sending", "criada_via": "mcp",
+  "contagens": { "na_fila": 1, "enviadas": 1, "entregues": 1, "lidas": 1, "falhas": 0,
+    "nao_enviadas": { "nao_contatar": 1 }, "respostas_reais": 1, "opt_outs": 0 },
+  "custo_meta": { "currency": "BRL", "total": 0.36, "messages": 1, "charged": 1 }, "erro": null
+}</pre>
+          <p><code>custo_meta</code> só aparece em canal Meta. Erros: <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+
+          <h3>relatorio_resultados</h3>
+          <p>Permissão <code>campanhas:ler</code>. Resultados de um período de até 90 dias, de todas as campanhas ou de uma.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>de</code>, <code>ate</code></td><td>Obrigatórios, ISO 8601 com fuso. <code>ate</code> é exclusivo e deve ser depois de <code>de</code>, em no máximo 90 dias.</td></tr>
+              <tr><td><code>campanha_id</code></td><td>Opcional. Restringe a uma campanha.</td></tr>
+            </tbody>
+          </table></div>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "periodo": { "de": "2026-12-01T00:00:00.000Z", "ate": "2026-12-22T00:00:00.000Z", "campanha_id": null },
+  "enviadas": 40, "entregues": 38, "lidas": 25, "respostas_reais": 9, "opt_outs": 1,
+  "movimentos_de_etapa": 6, "negocios_ganhos": 2, "valor_ganho": 3500, "custo_meta_brl": 14.4, "aproximado": true
+}</pre>
+          <p>Etapas e ganhos são atribuídos por lead e por janela de tempo depois do primeiro envio; por isso <code>aproximado</code> é sempre <code>true</code>. Erros: <code>parametro_invalido</code> (período inválido ou maior que 90 dias), <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+        </section>
+
         <section id="mcp-escopos" class="dsec">
           <h2>Permissões (escopos) da chave</h2>
           <p>Ao criar uma chave, a permissão define o que ela enxerga em <code>tools/list</code>. Chaves criadas antes das permissões enxergam só a base de empresas.</p>
@@ -1019,6 +1184,9 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>crm:escrever</code></td><td><code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code>, <code>marcar_nao_contatar</code>.</td></tr>
               <tr><td><code>conversas:ler</code></td><td><code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code>.</td></tr>
               <tr><td><code>conversas:responder</code></td><td><code>responder_conversa</code>. Combine com <code>conversas:ler</code> para o assistente ver a conversa antes de responder.</td></tr>
+              <tr><td><code>campanhas:ler</code></td><td><code>listar_modelos</code>, <code>listar_campanhas</code>, <code>consultar_campanha</code>, <code>relatorio_resultados</code>.</td></tr>
+              <tr><td><code>campanhas:gerenciar</code></td><td><code>criar_modelo</code>, <code>criar_campanha</code>, <code>atualizar_campanha</code>, <code>pausar_campanha</code>. Monta campanhas, mas não dispara.</td></tr>
+              <tr><td><code>campanhas:disparar</code></td><td><code>disparar_campanha</code>. Combine com <code>campanhas:gerenciar</code> e <code>campanhas:ler</code>.</td></tr>
             </tbody>
           </table></div>
           <p>Só proprietários e administradores podem criar chaves com permissão de CRM ou de conversas, no painel. Cada chave pode ter data de validade e vale enquanto a pessoa que a criou continuar na organização. Revogue chaves que você não usa mais no painel.</p>
@@ -1055,6 +1223,7 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>sem_opt_in</code></td><td>Sem opt-in registrado e o contato nunca escreveu neste canal.</td></tr>
               <tr><td><code>fora_do_horario</code></td><td>Fora dos dias e horários de envio configurados no painel. Pode tentar de novo no horário.</td></tr>
               <tr><td><code>envios_pausados</code></td><td>Os envios do MCP estão pausados (por você ou pelo freio automático). Retome no painel.</td></tr>
+              <tr><td colspan="2">Nas campanhas: <code>conflito</code> também indica campanha do painel ou em status que não permite a ação; <code>limite_atingido</code> também indica o limite de campanhas do plano; <code>parametro_invalido</code> cobre público acima de 50, canais de tipos diferentes e modelo não aprovado.</td></tr>
             </tbody>
           </table></div>
 
@@ -1115,6 +1284,7 @@ Mova o lead da Padaria Exemplo para "Ganho".</pre>
           <div class="tbl"><table>
             <thead><tr><th>Data</th><th>Mudança</th></tr></thead>
             <tbody>
+              <tr><td>2026-12-22</td><td>Novas ferramentas de campanhas e modelos: <code>listar_modelos</code>, <code>criar_modelo</code>, <code>listar_campanhas</code>, <code>criar_campanha</code>, <code>atualizar_campanha</code>, <code>disparar_campanha</code>, <code>pausar_campanha</code>, <code>consultar_campanha</code> e <code>relatorio_resultados</code>. Novas permissões <code>campanhas:ler</code>, <code>campanhas:gerenciar</code> e <code>campanhas:disparar</code>. Disparo com aprovação no painel (aba MCP), até 50 contatos por campanha.</td></tr>
               <tr><td>2026-12-22</td><td>Novas ferramentas de conversas de WhatsApp: <code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code> e <code>responder_conversa</code>. Novas permissões <code>conversas:ler</code> e <code>conversas:responder</code>. Os envios seguem as regras definidas no painel (aprovação, limite diário, dias e horários, opt-in, parada geral e freio automático). Os códigos <code>janela_fechada</code>, <code>atendimento_humano</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code> e <code>envios_pausados</code> passam a ser devolvidos.</td></tr>
               <tr><td>2026-12-22</td><td><code>registrar_interacao</code> aceita o canal <code>whatsapp</code>.</td></tr>
               <tr><td>2026-12-21</td><td>Novas ferramentas de CRM: <code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>, <code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code> e <code>marcar_nao_contatar</code> (planos pagos, liberação gradual, sem consumo de créditos). Chaves ganham permissões (<code>base:consultar</code>, <code>crm:ler</code>, <code>crm:escrever</code>) e validade opcional; chaves antigas continuam enxergando só a base de empresas. As cinco ferramentas da base de empresas não mudaram.</td></tr>
