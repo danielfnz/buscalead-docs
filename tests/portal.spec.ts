@@ -443,7 +443,7 @@ async function codeBlocks(page: Page, scope: string): Promise<Array<{ title: str
 const NAV_ITEMS: Array<[string | RegExp, string]> = [
     ['Introdução', 'introducao'], ['Autenticação', 'autenticacao'], ['Créditos e cobrança', 'creditos'], ['Busca', 'busca'],
     ['Consulta por CNPJ', 'consulta-cnpj'], ['Lote', 'lote'], ['Paginação', 'paginacao'], ['Erros', 'erros'], ['Limites', 'limites'],
-    ['MCP', 'mcp'], ['Conectar', 'mcp-conectar'], ['Ferramentas', 'mcp-ferramentas'], ['Receitas por ferramenta', 'mcp-receitas'],
+    ['MCP', 'mcp'], ['Conectar', 'mcp-conectar'], ['Ferramentas', 'mcp-ferramentas'], ['Configuração por ferramenta', 'mcp-configuracao'],
     ['Webhooks de entrada', 'webhooks'],
 ];
 
@@ -615,7 +615,7 @@ test.describe('documentação (docs.html)', () => {
         expect(await robots.text()).toContain('User-agent: *');
     });
 
-    test('MCP: endpoint, ferramentas e receitas para as quatro ferramentas', async ({ page }) => {
+    test('MCP: endpoint, ferramentas e configuração das quatro ferramentas', async ({ page }) => {
         await page.goto('/docs.html#mcp');
         const section = page.locator('section#mcp');
         await expect(section).toBeVisible();
