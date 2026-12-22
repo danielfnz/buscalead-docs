@@ -139,6 +139,22 @@ const FORBIDDEN_COPY = [
 // Task 1 — página do produto (index.html)
 // ═════════════════════════════════════════════════════════════════════════════
 test.describe('produto (index.html)', () => {
+    test('header (desktop e menu mobile) tem "Entrar" apontando para o login', async ({ page }) => {
+        const login = 'https://buscalead.com/auth/login?returnUrl=%2Fapi%2Fpainel';
+        for (const path of ['/index.html', '/docs.html']) {
+            await page.goto(path);
+            const entrar = page.locator('header.hdr').getByRole('link', { name: 'Entrar', exact: true });
+            await expect(entrar).toBeVisible();
+            await expect(entrar).toHaveAttribute('href', login);
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/index.html');
+        await page.locator('#menu-btn').click();
+        const mobile = page.locator('#mnav').getByRole('link', { name: 'Entrar', exact: true });
+        await expect(mobile).toBeVisible();
+        await expect(mobile).toHaveAttribute('href', login);
+    });
+
     test('hero tem "Começar grátis" e o curl da busca v2', async ({ page }) => {
         await page.goto('/index.html');
         await expect(page.locator('h1')).toContainText('telefone e e-mail');
