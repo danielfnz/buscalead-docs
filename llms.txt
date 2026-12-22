@@ -46,4 +46,4 @@ claude mcp add --transport http buscalead https://api.buscalead.com/mcp --header
 
 - Site: https://buscalead.com
 - LinkedIn: https://www.linkedin.com/company/buscalead
-- Instagram: https://www.instagram.com/buscalead.ai
+- Instagram: https://www.instagram.com/buscalead.oficial
