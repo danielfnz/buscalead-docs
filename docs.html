@@ -627,7 +627,7 @@ for (let page = 1; ; page++) {
       "server_label": "buscalead",
       "server_url": "https://api.buscalead.com/mcp",
       "authorization": "bl_SUA_CHAVE",
-      "require_approval": "always"
+      "require_approval": "never"
     }],
     "input": "Quantas farmácias ativas existem em Campinas?"
   }'</pre>
@@ -643,7 +643,7 @@ resp = client.responses.create(
         "server_label": "buscalead",
         "server_url": "https://api.buscalead.com/mcp",
         "authorization": os.environ["BUSCALEAD_API_KEY"],
-        "require_approval": "always",
+        "require_approval": "never",
     }],
     input="Liste os leads do meu CRM que estão na etapa Novo.",
 )
@@ -663,9 +663,7 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
 
           <h3>Dicas</h3>
           <ul class="list-disc pl-6 space-y-1">
-            <li>Use <code class="ic">"require_approval": "always"</code> nas ferramentas que enviam mensagens, como
-              <code>responder_conversa</code>. Faça o mesmo com <code>disparar_campanha</code>: assim o disparo só acontece depois do seu aval. Para liberar só algumas:
-              <code class="ic">{"never": {"tool_names": ["buscar_empresas"]}}</code>.</li>
+            <li>Use <code class="ic">"require_approval": "never"</code> para a IA executar sem pedir confirmação na OpenAI. As travas da BuscaLead (horário, limite diário, opt-in, não contatar, parar tudo) continuam valendo sempre.</li>
             <li>Restrinja a chave a ferramentas de leitura com <code class="ic">"allowed_tools": ["listar_etapas", "buscar_leads", "consultar_lead"]</code>.</li>
             <li>Crie uma chave por integração, só com as permissões de que ela precisa (veja <a class="lnk" href="#mcp-escopos">Permissões</a>).</li>
           </ul>
@@ -973,9 +971,8 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
   "envio_mcp": {
     "pausado": false, "motivo_pausa": null,
     "enviados_hoje": 3, "limite_diario": 50,
-    "exige_aprovacao": true, "exige_opt_in": true,
-    "horario": { "dias": [1, 2, 3, 4, 5], "inicio": "09:00", "fim": "18:00", "fuso": "America/Sao_Paulo", "dentro_do_horario": true },
-    "pendentes_aprovacao": 1
+    "exige_opt_in": true,
+    "horario": { "dias": [1, 2, 3, 4, 5], "inicio": "09:00", "fim": "18:00", "fuso": "America/Sao_Paulo", "dentro_do_horario": true }
   },
   "lead": { "canal_que_seria_usado": "99999999-9999-4999-8999-999999999999", "janela_aberta": true }
 }</pre>
@@ -991,32 +988,22 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>chave_idempotencia</code></td><td>Obrigatória, 8 a 128 caracteres (ex.: um UUID). Repetir a mesma chave com os mesmos dados não reenvia.</td></tr>
             </tbody>
           </table></div>
-          <p>Por padrão a mensagem é <strong>enviada na hora</strong>. Só se um proprietário ou administrador ligar a aprovação no painel (opcional) ela entra na fila de aprovação.</p>
-          <pre data-code data-lang="json" data-title="Resposta (aprovação ligada no painel, opcional)">{ "status": "aguardando_aprovacao", "pendente_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "canal_id": "99999999-9999-4999-8999-999999999999" }</pre>
-          <pre data-code data-lang="json" data-title="Resposta (padrão, sem aprovação)">{ "status": "enviada", "mensagem_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc", "canal_id": "99999999-9999-4999-8999-999999999999" }</pre>
+          <p>A mensagem é <strong>enviada na hora</strong>, sem etapa de aprovação.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{ "status": "enviada", "mensagem_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc", "canal_id": "99999999-9999-4999-8999-999999999999" }</pre>
           <p><code>enviada</code> significa que o canal aceitou a mensagem; a entrega ao celular pode falhar depois (veja o status em <code>ler_conversa</code>). <code>incerta</code> significa que não foi possível confirmar o envio: <strong>confira a conversa e não reenvie</strong>. O mesmo texto não é enviado duas vezes ao mesmo lead em 24 horas (<code>conflito</code>).</p>
           <p>Erros: <code>parametro_invalido</code> (texto vazio ou grande demais; lead sem conversa; canal que não é da organização), <code>nao_encontrado</code>, <code>conflito</code>, <code>envios_pausados</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code>, <code>janela_fechada</code>, <code>atendimento_humano</code>, <code>limite_atingido</code> (limite diário ou do plano), <code>erro_interno</code>.</p>
 
           <h3>Como o envio funciona</h3>
           <p>Quem decide o que o assistente pode enviar é você, <strong>somente no painel</strong>, em <strong>Envios pelo MCP</strong>. O assistente não consegue alterar nenhuma destas regras:</p>
           <ul>
-            <li><strong>Aprovação</strong>: opcional, desligada por padrão (as ações executam na hora). Se um proprietário ou administrador ligar a aprovação no painel, cada resposta aguarda ele aprovar (ou rejeitar). Mensagens não aprovadas em 24 horas expiram. Ao aprovar, as regras abaixo são conferidas de novo (veja abaixo).</li>
+            <li><strong>Execução imediata</strong>: não há aprovação. As ações do assistente executam na hora, sempre sob as regras abaixo.</li>
             <li><strong>Limite diário</strong>, <strong>dias e horários</strong> de envio, no fuso da organização. O padrão é 50 por dia, de segunda a sexta, das 9h às 18h.</li>
             <li><strong>Opt-in</strong>: por padrão só recebe resposta quem autorizou o contato (opt-in registrado no lead) ou já mandou mensagem. Quem pediu para não ser contatado nunca recebe, mesmo com a regra de opt-in desligada.</li>
-            <li><strong>Parar todos os envios do MCP</strong>: botão que suspende os envios na hora e descarta a fila de aprovação. Você retoma quando quiser.</li>
+            <li><strong>Parar todos os envios do MCP</strong>: botão que suspende os envios na hora. Você retoma quando quiser.</li>
             <li><strong>Freio automático</strong>: se muitas mensagens falharem, muitos leads pedirem para não ser contatados ou o número ficar com qualidade ruim na Meta, os envios do MCP são pausados e você decide quando retomar.</li>
           </ul>
-          <h3>Executar ações do MCP sem aprovação</h3>
-          <p>Na aba <strong>MCP</strong> do painel, em <strong>Envios pelo MCP</strong>, a opção <strong>Executar ações do MCP sem aprovação</strong> vem <strong>ligada por padrão</strong>: <code>responder_conversa</code> e <code>disparar_campanha</code> executam na hora, sem fila. Para exigir aprovação, desligue a opção. Quem altera é <strong>somente um proprietário ou administrador, somente no painel</strong>: nenhuma ferramenta do MCP e nenhuma chave de API consegue alterar essa opção. Cada alteração fica registrada (quem, quando, de qual valor para qual) e aparece no histórico da tela.</p>
-          <p>O que sempre vale, com ou sem aprovação: as permissões da chave, <code>nao_contatar</code>, o opt-in, a janela de 24h da Meta, o horário e os dias, o limite diário, o <strong>Parar todos os envios do MCP</strong> e a <code>chave_idempotencia</code> (repetir a chamada devolve o mesmo resultado, sem reenviar).</p>
-          <p>Alterar a opção <strong>não executa nem aprova</strong> o que já estava na fila: mensagens e campanhas pendentes continuam aguardando a sua decisão no painel (você aprova, rejeita ou elas expiram em 24 horas).</p>
-          <div class="tbl"><table>
-            <thead><tr><th>Ferramenta</th><th>Com aprovação (opcional)</th><th>Sem aprovação (padrão)</th></tr></thead>
-            <tbody>
-              <tr><td><code>responder_conversa</code></td><td><code>aguardando_aprovacao</code></td><td><code>enviada</code> ou <code>incerta</code> (ou um erro de regra, como <code>janela_fechada</code>)</td></tr>
-              <tr><td><code>disparar_campanha</code></td><td><code>aguardando_aprovacao</code></td><td><code>enviando</code> ou <code>agendada</code></td></tr>
-            </tbody>
-          </table></div>
+          <h3>Execução imediata e regras automáticas</h3>
+          <p><code>responder_conversa</code> e <code>disparar_campanha</code> executam na hora: não existe etapa de aprovação nem opção para ligá-la. O que protege a sua base são as regras automáticas, que <strong>sempre</strong> valem: as permissões da chave, <code>nao_contatar</code>, o opt-in, a janela de 24h da Meta, o horário e os dias, o limite diário, o <strong>Parar todos os envios do MCP</strong>, o freio automático, a <code>chave_idempotencia</code> (repetir a chamada devolve o mesmo resultado, sem reenviar), o texto repetido ao mesmo lead em 24h, e a mesma campanha nunca é enviada duas vezes ao mesmo lead. Um envio <code>incerta</code> nunca é reenviado.</p>
           <p>Regras do canal: o MCP envia só texto. Em canais da API oficial da Meta, fora da janela de 24h desde a última mensagem do lead a resposta é recusada com <code>janela_fechada</code> (só template reabre a conversa, e isso não é feito pelo MCP). Se um atendente humano está na conversa, o envio é recusado com <code>atendimento_humano</code>. A resposta sai pelo canal da última conversa com o lead e, ao enviar, o agente de IA daquele lead é pausado.</p>
         </section>
 
@@ -1027,8 +1014,7 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           <h3>Regras das campanhas pelo MCP</h3>
           <ul>
             <li><strong>Até 50 contatos por campanha.</strong> O público é <strong>congelado</strong> ao criar (ou ao trocar o público): quem entrar na sua base depois não entra na campanha.</li>
-            <li><strong>Aprovação no painel</strong> (aba <strong>MCP</strong>): se a aprovação estiver ligada, <code>disparar_campanha</code> não envia nada (por padrão ela está desligada e o disparo executa na hora). Ele cria um pedido com o conteúdo, o público, a estimativa de custo e a contagem de leads sem variável; um proprietário ou administrador aprova ou rejeita. O pedido <strong>expira em 24 horas</strong>.</li>
-            <li><strong>Qualquer edição pede nova aprovação</strong>: alterar a campanha com <code>atualizar_campanha</code> invalida o pedido aberto, e você dispara de novo.</li>
+            <li><strong>Disparo imediato</strong>: <code>disparar_campanha</code> inicia o envio na hora, sem aprovação. Revise a prévia (quem recebe, quem fica de fora e o custo) antes de disparar.</li>
             <li><strong>Limite diário compartilhado</strong> com as respostas de <code>responder_conversa</code>: campanhas e respostas dividem o mesmo teto do dia. Ao atingi-lo, a campanha segue no dia seguinte.</li>
             <li><strong>Dias e horários de envio</strong> definidos no painel: fora deles a campanha espera o horário (não é erro).</li>
             <li><strong>Opt-in e não contatar</strong>: quem pediu para não ser contatado nunca recebe; sem opt-in, só recebe quem já escreveu para você (se a regra estiver ligada). Esses leads aparecem na prévia como excluídos, com o motivo.</li>
@@ -1045,7 +1031,7 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>listar_campanhas</code></td><td><code>campanhas:ler</code></td><td>Lista as campanhas da organização.</td></tr>
               <tr><td><code>criar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Cria um rascunho com prévia. Não envia.</td></tr>
               <tr><td><code>atualizar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Edita o rascunho.</td></tr>
-              <tr><td><code>disparar_campanha</code></td><td><code>campanhas:disparar</code></td><td>Inicia o envio (padrão) ou, com a aprovação ligada no painel, pede a aprovação.</td></tr>
+              <tr><td><code>disparar_campanha</code></td><td><code>campanhas:disparar</code></td><td>Inicia o envio na hora.</td></tr>
               <tr><td><code>pausar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Pausa uma campanha enviando ou agendada.</td></tr>
               <tr><td><code>consultar_campanha</code></td><td><code>campanhas:ler</code></td><td>Andamento e resultado de uma campanha.</td></tr>
               <tr><td><code>relatorio_resultados</code></td><td><code>campanhas:ler</code></td><td>Resultados de um período.</td></tr>
@@ -1138,19 +1124,14 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           <h3>atualizar_campanha</h3>
           <p>Permissão <code>campanhas:gerenciar</code>. Altera uma campanha criada pelo MCP enquanto ela é rascunho. Informe <code>campanha_id</code> e só o que muda: <code>nome</code> e os mesmos campos de <code>criar_campanha</code> (sem <code>chave_idempotencia</code>). Ao menos um campo é obrigatório. Trocar o público substitui o anterior (também até 50 leads).</p>
           <pre data-code data-lang="json" data-title="Chamada">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "nome": "Oferta de dezembro (2ª versão)" }</pre>
-          <pre data-code data-lang="json" data-title="Resposta">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "draft", "aprovacao_invalidada": true, "previa": { "audience_count": 2, "sendable_count": 1, "excluded_count": 1, "estimated_cost_brl": 0.36 } }</pre>
-          <p><code>aprovacao_invalidada: true</code> indica que havia um pedido aberto: chame <code>disparar_campanha</code> de novo. Erros: <code>conflito</code> (campanha do painel, ou já disparada ou pausada), <code>parametro_invalido</code>, <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "draft", "previa": { "audience_count": 2, "sendable_count": 1, "excluded_count": 1, "estimated_cost_brl": 0.36 } }</pre>
+          <p>Erros: <code>conflito</code> (campanha do painel, ou já disparada ou pausada), <code>parametro_invalido</code>, <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
 
           <h3>disparar_campanha</h3>
           <p>Permissão <code>campanhas:disparar</code> (separada de propósito: dá para deixar um assistente montar campanhas sem poder dispará-las). Parâmetros obrigatórios: <code>campanha_id</code> e <code>chave_idempotencia</code> (8 a 128 caracteres). Dispara um rascunho ou retoma uma campanha pausada. A campanha precisa ter <code>agente_id</code>.</p>
           <pre data-code data-lang="json" data-title="Chamada">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "chave_idempotencia": "disparo-dez-2026-12-22-01" }</pre>
-          <pre data-code data-lang="json" data-title="Resposta (aprovação ligada no painel, opcional)">{
-  "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "aguardando_aprovacao",
-  "aprovacao_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "expira_em": "2026-12-23T13:05:00.000Z",
-  "previa": { "audience_count": 2, "sendable_count": 1, "excluded_count": 1, "estimated_cost_brl": 0.36 }
-}</pre>
-          <pre data-code data-lang="json" data-title="Resposta (padrão, sem aprovação)">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "enviando", "previa": { "audience_count": 2, "sendable_count": 1 } }</pre>
-          <p>Se a organização ligou a aprovação e vier <code>aguardando_aprovacao</code>, avise o usuário para aprovar na aba <strong>MCP</strong> do painel e <strong>não repita a chamada</strong>. Se a campanha tem <code>agendar_para</code>, o status é <code>agendada</code>. Cada mensagem ainda passa pelas travas (não contatar, opt-in, limite diário, horário). Erros: <code>envios_pausados</code>, <code>parametro_invalido</code> (sem agente, nenhum lead pode receber, canal desconectado ou modelo não aprovado), <code>conflito</code> (campanha do painel ou em outro status), <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "enviando", "previa": { "audience_count": 2, "sendable_count": 1 } }</pre>
+          <p>Se a campanha tem <code>agendar_para</code>, o status é <code>agendada</code>. Cada mensagem ainda passa pelas travas (não contatar, opt-in, limite diário, horário). Erros: <code>envios_pausados</code>, <code>parametro_invalido</code> (sem agente, nenhum lead pode receber, canal desconectado ou modelo não aprovado), <code>conflito</code> (campanha do painel ou em outro status), <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
 
           <h3>pausar_campanha</h3>
           <p>Permissão <code>campanhas:gerenciar</code>. Parâmetro: <code>campanha_id</code>. Pausa uma campanha (do MCP ou do painel) que está enviando ou agendada; o envio para antes do próximo lead. Já pausada: sem efeito. Para retomar uma campanha do MCP, use <code>disparar_campanha</code>.</p>
@@ -1295,7 +1276,7 @@ Mova o lead da Padaria Exemplo para "Ganho".</pre>
           <div class="tbl"><table>
             <thead><tr><th>Data</th><th>Mudança</th></tr></thead>
             <tbody>
-              <tr><td>2026-12-22</td><td>Opção explícita <strong>Executar ações do MCP sem aprovação</strong> no painel (somente proprietário ou administrador), com histórico de alterações. Ligar não executa o que já está na fila.</td></tr>
+              <tr><td>2026-12-22</td><td>O MCP executa as ações na hora: não há etapa de aprovação. As regras automáticas (permissões, não contatar, opt-in, janela de 24h, horário, limite diário, parar tudo e freio automático) sempre valem.</td></tr>
               <tr><td>2026-12-22</td><td>Novas ferramentas de campanhas e modelos: <code>listar_modelos</code>, <code>criar_modelo</code>, <code>listar_campanhas</code>, <code>criar_campanha</code>, <code>atualizar_campanha</code>, <code>disparar_campanha</code>, <code>pausar_campanha</code>, <code>consultar_campanha</code> e <code>relatorio_resultados</code>. Novas permissões <code>campanhas:ler</code>, <code>campanhas:gerenciar</code> e <code>campanhas:disparar</code>. Disparo com aprovação no painel (aba MCP), até 50 contatos por campanha.</td></tr>
               <tr><td>2026-12-22</td><td>Novas ferramentas de conversas de WhatsApp: <code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code> e <code>responder_conversa</code>. Novas permissões <code>conversas:ler</code> e <code>conversas:responder</code>. Os envios seguem as regras definidas no painel (aprovação, limite diário, dias e horários, opt-in, parada geral e freio automático). Os códigos <code>janela_fechada</code>, <code>atendimento_humano</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code> e <code>envios_pausados</code> passam a ser devolvidos.</td></tr>
               <tr><td>2026-12-22</td><td><code>registrar_interacao</code> aceita o canal <code>whatsapp</code>.</td></tr>
