@@ -30,9 +30,15 @@
 - buscar_referencias: códigos de CNAE e município. Grátis.
 - Limite: 60 chamadas de ferramenta por minuto por chave.
 
+## Ferramentas MCP de CRM (planos pagos, liberação gradual, chave com permissão de CRM; não consomem créditos)
+
+- listar_etapas, buscar_leads, consultar_lead: leitura (permissão crm:ler).
+- salvar_lead, salvar_leads_lote, mover_etapa, registrar_interacao, marcar_nao_contatar: escrita (permissão crm:escrever). Nenhuma envia mensagem.
+- Erros de ferramenta: HTTP 200 com isError true e os campos codigo, mensagem e pode_tentar_de_novo.
+
 ## Como conectar (Claude Code)
 
-claude mcp add --transport http buscandlead https://api.buscalead.com/mcp --header "Authorization: Bearer bl_SUA_CHAVE"
+claude mcp add --transport http buscalead https://api.buscalead.com/mcp --header "Authorization: Bearer bl_SUA_CHAVE"
 
 ## Contato e empresa
 
