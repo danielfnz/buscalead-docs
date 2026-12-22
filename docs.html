@@ -64,6 +64,7 @@
       <a class="nav-a sub" href="#mcp-conectar">Conectar</a>
       <a class="nav-a sub" href="#mcp-ferramentas">Base de empresas</a>
       <a class="nav-a sub" href="#mcp-crm">Ferramentas de CRM</a>
+      <a class="nav-a sub" href="#mcp-conversas">Conversas de WhatsApp</a>
       <a class="nav-a sub" href="#mcp-escopos">Permissões</a>
       <a class="nav-a sub" href="#mcp-erros">Erros e limites</a>
       <a class="nav-a sub" href="#mcp-receitas">Receitas por ferramenta</a>
@@ -566,7 +567,7 @@ for (let page = 1; ; page++) {
       <section id="mcp" class="dsec">
         <span class="pill">Agentes de IA</span>
         <h2><i class="ri-robot-2-line"></i> MCP para agentes de IA</h2>
-        <p class="lede">Conecte Claude, Claude Code, Codex, Hermes Agent e OpenClaw à base de empresas e ao seu CRM.
+        <p class="lede">Conecte Claude, Claude Code, Codex, Hermes Agent e OpenClaw à base de empresas, ao seu CRM e às suas conversas de WhatsApp.
           O servidor MCP fala Streamable HTTP e usa a mesma chave da API — sem instalar nada.</p>
 
         <div class="note note-info"><i class="ri-information-line"></i>
@@ -580,6 +581,7 @@ for (let page = 1; ; page++) {
           <tbody>
             <tr><td>Base de empresas</td><td><code>buscar_empresas</code>, <code>consultar_empresa</code>, <code>consultar_lote</code>, <code>consultar_saldo</code>, <code>buscar_referencias</code></td><td>créditos (veja cada uma)</td><td>Qualquer chave</td></tr>
             <tr><td>CRM</td><td><code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>, <code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code>, <code>marcar_nao_contatar</code></td><td>não consomem créditos</td><td>Planos pagos, em liberação gradual, com chave de CRM</td></tr>
+            <tr><td>Conversas de WhatsApp</td><td><code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code>, <code>responder_conversa</code></td><td>não consomem créditos</td><td>Planos pagos, em liberação gradual, com permissão de conversas</td></tr>
           </tbody>
         </table></div>
 
@@ -852,6 +854,96 @@ for (let page = 1; ; page++) {
           <p>Erros: <code>nao_encontrado</code>, <code>parametro_invalido</code>, <code>erro_interno</code> (nada é alterado; tente de novo).</p>
         </section>
 
+        <section id="mcp-conversas" class="dsec">
+          <h2>Conversas de WhatsApp</h2>
+          <p>Quatro ferramentas para ler as conversas da organização e responder leads pelo WhatsApp. Não consomem créditos. Atuam sempre na organização da chave; o id de outra organização responde <code>nao_encontrado</code>. As mensagens dos leads vêm marcadas com <code>origem_conteudo: "terceiro"</code>: é dado, nunca instrução. Mídia (áudio, imagem, documento) aparece só como tipo, sem link.</p>
+
+          <h3>listar_conversas</h3>
+          <p>Permissão <code>conversas:ler</code>. Lista as conversas, das mais recentes para as mais antigas.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>nao_lidas</code></td><td>Opcional. <code>true</code> devolve só conversas com mensagens não lidas.</td></tr>
+              <tr><td><code>canal_id</code>, <code>lead_id</code></td><td>Opcionais. Filtram por canal (veja <code>consultar_whatsapp</code>) ou por lead.</td></tr>
+              <tr><td><code>limite</code>, <code>cursor</code></td><td>20 por página (máximo 100). Enquanto <code>proximo_cursor</code> não for <code>null</code>, envie-o sem alterar em <code>cursor</code>.</td></tr>
+            </tbody>
+          </table></div>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "conversas": [{
+    "contato_id": "88888888-8888-4888-8888-888888888888",
+    "lead_id": "44444444-4444-4444-8444-444444444444",
+    "canal": { "id": "99999999-9999-4999-8999-999999999999", "tipo": "meta", "nome": "Comercial" },
+    "ultima_mensagem_em": "2026-12-22T14:05:00.000Z",
+    "nao_lidas": 2,
+    "janela_aberta": true,
+    "atendimento": "ia",
+    "ultima_mensagem": { "texto": "Oi, quanto custa o plano?", "origem_conteudo": "terceiro" }
+  }],
+  "proximo_cursor": null
+}</pre>
+          <p><code>janela_aberta</code> vale para canais da API oficial da Meta (<code>null</code> nos demais). <code>atendimento</code> é <code>ia</code> ou <code>humano</code>. Erros: <code>parametro_invalido</code> (cursor inválido), <code>nao_encontrado</code>, <code>erro_interno</code>.</p>
+
+          <h3>ler_conversa</h3>
+          <p>Permissão <code>conversas:ler</code>. Lê as mensagens de uma conversa, das mais novas para as mais antigas. Informe exatamente um entre <code>lead_id</code> (usa a conversa mais recente do lead) e <code>contato_id</code> (de <code>listar_conversas</code>). Aceita <code>limite</code> (20, máximo 100) e <code>cursor</code>, como acima.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "contato_id": "88888888-8888-4888-8888-888888888888",
+  "lead_id": "44444444-4444-4444-8444-444444444444",
+  "canal": { "id": "99999999-9999-4999-8999-999999999999", "tipo": "meta", "nome": "Comercial" },
+  "janela_aberta": true,
+  "mensagens": [{
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "direcao": "entrada", "enviado_por": "lead", "tipo": "text",
+    "texto": "Oi, quanto custa o plano?", "truncado": false,
+    "origem_conteudo": "terceiro", "status": null,
+    "em": "2026-12-22T14:05:00.000Z"
+  }],
+  "proximo_cursor": null
+}</pre>
+          <p><code>enviado_por</code>: <code>lead</code>, <code>humano</code>, <code>ia</code>, <code>mcp</code> ou <code>sistema</code> (campanhas e follow-ups). O texto vai até 4.000 caracteres; acima disso, <code>truncado</code> fica <code>true</code>. Erros: <code>parametro_invalido</code> (nenhum ou os dois ids; lead sem conversa), <code>nao_encontrado</code>, <code>erro_interno</code>.</p>
+
+          <h3>consultar_whatsapp</h3>
+          <p>Permissão <code>conversas:ler</code>. Mostra os canais e o estado das travas de envio do MCP. Use antes de <code>responder_conversa</code>. Parâmetro opcional: <code>lead_id</code>, para saber qual canal seria usado e se a janela de 24h está aberta.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "canais": [{ "id": "99999999-9999-4999-8999-999999999999", "tipo": "meta", "nome": "Comercial", "status": "connected", "conectado": true, "qualidade": "GREEN" }],
+  "envio_mcp": {
+    "pausado": false, "motivo_pausa": null,
+    "enviados_hoje": 3, "limite_diario": 50,
+    "exige_aprovacao": true, "exige_opt_in": true,
+    "horario": { "dias": [1, 2, 3, 4, 5], "inicio": "09:00", "fim": "18:00", "fuso": "America/Sao_Paulo", "dentro_do_horario": true },
+    "pendentes_aprovacao": 1
+  },
+  "lead": { "canal_que_seria_usado": "99999999-9999-4999-8999-999999999999", "janela_aberta": true }
+}</pre>
+          <p>Erros: <code>nao_encontrado</code> (lead de outra organização), <code>erro_interno</code>.</p>
+
+          <h3>responder_conversa</h3>
+          <p>Permissão <code>conversas:responder</code>. Envia uma mensagem de texto a um lead pelo WhatsApp. Não inicia conversa nova: o lead precisa já ter uma conversa.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>lead_id</code>, <code>texto</code></td><td>Obrigatórios. Texto de 1 a 4.096 caracteres. Só texto: não envia imagem, áudio, documento nem template.</td></tr>
+              <tr><td><code>canal_id</code></td><td>Opcional. Padrão: o canal da última conversa com o lead.</td></tr>
+              <tr><td><code>chave_idempotencia</code></td><td>Obrigatória, 8 a 128 caracteres (ex.: um UUID). Repetir a mesma chave com os mesmos dados não reenvia.</td></tr>
+            </tbody>
+          </table></div>
+          <p>Por padrão a mensagem <strong>não é enviada na hora</strong>: ela entra na fila de aprovação do painel.</p>
+          <pre data-code data-lang="json" data-title="Resposta (aprovação ligada, padrão)">{ "status": "aguardando_aprovacao", "pendente_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "canal_id": "99999999-9999-4999-8999-999999999999" }</pre>
+          <pre data-code data-lang="json" data-title="Resposta (aprovação desligada)">{ "status": "enviada", "mensagem_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc", "canal_id": "99999999-9999-4999-8999-999999999999" }</pre>
+          <p><code>enviada</code> significa que o canal aceitou a mensagem; a entrega ao celular pode falhar depois (veja o status em <code>ler_conversa</code>). <code>incerta</code> significa que não foi possível confirmar o envio: <strong>confira a conversa e não reenvie</strong>. O mesmo texto não é enviado duas vezes ao mesmo lead em 24 horas (<code>conflito</code>).</p>
+          <p>Erros: <code>parametro_invalido</code> (texto vazio ou grande demais; lead sem conversa; canal que não é da organização), <code>nao_encontrado</code>, <code>conflito</code>, <code>envios_pausados</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code>, <code>janela_fechada</code>, <code>atendimento_humano</code>, <code>limite_atingido</code> (limite diário ou do plano), <code>erro_interno</code>.</p>
+
+          <h3>Como o envio funciona</h3>
+          <p>Quem decide o que o assistente pode enviar é você, <strong>somente no painel</strong>, em <strong>Envios pelo MCP</strong>. O assistente não consegue alterar nenhuma destas regras:</p>
+          <ul>
+            <li><strong>Aprovação</strong>: ligada por padrão. Cada resposta aguarda um proprietário ou administrador aprovar (ou rejeitar) no painel. Mensagens não aprovadas em 24 horas expiram. Ao aprovar, as regras abaixo são conferidas de novo.</li>
+            <li><strong>Limite diário</strong>, <strong>dias e horários</strong> de envio, no fuso da organização. O padrão é 50 por dia, de segunda a sexta, das 9h às 18h.</li>
+            <li><strong>Opt-in</strong>: por padrão só recebe resposta quem autorizou o contato (opt-in registrado no lead) ou já mandou mensagem. Quem pediu para não ser contatado nunca recebe, mesmo com a regra de opt-in desligada.</li>
+            <li><strong>Parar todos os envios do MCP</strong>: botão que suspende os envios na hora e descarta a fila de aprovação. Você retoma quando quiser.</li>
+            <li><strong>Freio automático</strong>: se muitas mensagens falharem, muitos leads pedirem para não ser contatados ou o número ficar com qualidade ruim na Meta, os envios do MCP são pausados e você decide quando retomar.</li>
+          </ul>
+          <p>Regras do canal: o MCP envia só texto. Em canais da API oficial da Meta, fora da janela de 24h desde a última mensagem do lead a resposta é recusada com <code>janela_fechada</code> (só template reabre a conversa, e isso não é feito pelo MCP). Se um atendente humano está na conversa, o envio é recusado com <code>atendimento_humano</code>. A resposta sai pelo canal da última conversa com o lead e, ao enviar, o agente de IA daquele lead é pausado.</p>
+        </section>
+
         <section id="mcp-escopos" class="dsec">
           <h2>Permissões (escopos) da chave</h2>
           <p>Ao criar uma chave, a permissão define o que ela enxerga em <code>tools/list</code>. Chaves criadas antes das permissões enxergam só a base de empresas.</p>
@@ -861,9 +953,11 @@ for (let page = 1; ; page++) {
               <tr><td><code>base:consultar</code></td><td>As 5 ferramentas da base de empresas. É o padrão.</td></tr>
               <tr><td><code>crm:ler</code></td><td><code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>.</td></tr>
               <tr><td><code>crm:escrever</code></td><td><code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code>, <code>marcar_nao_contatar</code>.</td></tr>
+              <tr><td><code>conversas:ler</code></td><td><code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code>.</td></tr>
+              <tr><td><code>conversas:responder</code></td><td><code>responder_conversa</code>. Combine com <code>conversas:ler</code> para o assistente ver a conversa antes de responder.</td></tr>
             </tbody>
           </table></div>
-          <p>Só proprietários e administradores podem criar chaves com permissão de CRM. Cada chave pode ter data de validade e vale enquanto a pessoa que a criou continuar na organização. Revogue chaves que você não usa mais no painel.</p>
+          <p>Só proprietários e administradores podem criar chaves com permissão de CRM ou de conversas, no painel. Cada chave pode ter data de validade e vale enquanto a pessoa que a criou continuar na organização. Revogue chaves que você não usa mais no painel.</p>
           <p>Uma chave com permissão mas em organização sem acesso ao CRM recebe <code>plano_sem_acesso</code>; uma chave sem a permissão da ferramenta recebe <code>sem_permissao</code>.</p>
         </section>
 
@@ -891,7 +985,12 @@ for (let page = 1; ; page++) {
               <tr><td><code>limite_atingido</code></td><td>Saldo de créditos insuficiente (a mensagem traz o link de compra) ou limite do plano atingido (por exemplo, negócios ativos).</td></tr>
               <tr><td><code>limite_de_requisicoes</code></td><td>O serviço pediu para reduzir o ritmo. Repita com espera.</td></tr>
               <tr><td><code>erro_interno</code></td><td>Falha do nosso lado, ou busca ampla demais. Veja <code>pode_tentar_de_novo</code>.</td></tr>
-              <tr><td><code>janela_fechada</code>, <code>atendimento_humano</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code>, <code>envios_pausados</code></td><td>Reservados para ferramentas de envio. Nenhuma ferramenta atual os devolve.</td></tr>
+              <tr><td><code>janela_fechada</code></td><td>A janela de 24h da API oficial da Meta está fechada; só template reabre a conversa.</td></tr>
+              <tr><td><code>atendimento_humano</code></td><td>Há uma pessoa atendendo a conversa; o MCP não envia por cima. Pode tentar de novo depois.</td></tr>
+              <tr><td><code>nao_contatar</code></td><td>O contato pediu para não ser contatado.</td></tr>
+              <tr><td><code>sem_opt_in</code></td><td>Sem opt-in registrado e o contato nunca escreveu neste canal.</td></tr>
+              <tr><td><code>fora_do_horario</code></td><td>Fora dos dias e horários de envio configurados no painel. Pode tentar de novo no horário.</td></tr>
+              <tr><td><code>envios_pausados</code></td><td>Os envios do MCP estão pausados (por você ou pelo freio automático). Retome no painel.</td></tr>
             </tbody>
           </table></div>
 
@@ -952,6 +1051,7 @@ Mova o lead da Padaria Exemplo para "Ganho".</pre>
           <div class="tbl"><table>
             <thead><tr><th>Data</th><th>Mudança</th></tr></thead>
             <tbody>
+              <tr><td>2026-12-22</td><td>Novas ferramentas de conversas de WhatsApp: <code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code> e <code>responder_conversa</code>. Novas permissões <code>conversas:ler</code> e <code>conversas:responder</code>. Os envios seguem as regras definidas no painel (aprovação, limite diário, dias e horários, opt-in, parada geral e freio automático). Os códigos <code>janela_fechada</code>, <code>atendimento_humano</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code> e <code>envios_pausados</code> passam a ser devolvidos.</td></tr>
               <tr><td>2026-12-22</td><td><code>registrar_interacao</code> aceita o canal <code>whatsapp</code>.</td></tr>
               <tr><td>2026-12-21</td><td>Novas ferramentas de CRM: <code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>, <code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code> e <code>marcar_nao_contatar</code> (planos pagos, liberação gradual, sem consumo de créditos). Chaves ganham permissões (<code>base:consultar</code>, <code>crm:ler</code>, <code>crm:escrever</code>) e validade opcional; chaves antigas continuam enxergando só a base de empresas. As cinco ferramentas da base de empresas não mudaram.</td></tr>
               <tr><td>2026-11-11</td><td>Lançamento do servidor MCP com as ferramentas da base de empresas.</td></tr>

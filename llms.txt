@@ -34,6 +34,7 @@
 
 - listar_etapas, buscar_leads, consultar_lead: leitura (permissão crm:ler).
 - salvar_lead, salvar_leads_lote, mover_etapa, registrar_interacao, marcar_nao_contatar: escrita (permissão crm:escrever). Nenhuma envia mensagem.
+- Ferramentas de conversas de WhatsApp (permissões conversas:ler e conversas:responder): listar_conversas, ler_conversa, consultar_whatsapp (leitura); responder_conversa (envio de texto; por padrão fica na fila de aprovação do painel).
 - Erros de ferramenta: HTTP 200 com isError true e os campos codigo, mensagem e pode_tentar_de_novo.
 
 ## Como conectar (Claude Code)
