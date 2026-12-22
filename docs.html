@@ -831,7 +831,7 @@ for (let page = 1; ; page++) {
             <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
             <tbody>
               <tr><td><code>lead_id</code></td><td>Obrigatório.</td></tr>
-              <tr><td><code>canal</code></td><td><code>ligacao</code>, <code>nota</code>, <code>reuniao</code> ou <code>email</code>.</td></tr>
+              <tr><td><code>canal</code></td><td><code>ligacao</code>, <code>nota</code>, <code>reuniao</code>, <code>email</code> ou <code>whatsapp</code>.</td></tr>
               <tr><td><code>direcao</code></td><td><code>entrada</code> (o lead procurou a empresa) ou <code>saida</code>.</td></tr>
               <tr><td><code>resumo</code></td><td>Texto simples, 1 a 2.000 caracteres.</td></tr>
               <tr><td><code>chave_idempotencia</code></td><td>Obrigatória, 8 a 128 caracteres (ex.: um UUID). Repetir a mesma chave com os mesmos dados não duplica o registro; a mesma chave com dados diferentes retorna <code>conflito</code>.</td></tr>
@@ -952,6 +952,7 @@ Mova o lead da Padaria Exemplo para "Ganho".</pre>
           <div class="tbl"><table>
             <thead><tr><th>Data</th><th>Mudança</th></tr></thead>
             <tbody>
+              <tr><td>2026-12-22</td><td><code>registrar_interacao</code> aceita o canal <code>whatsapp</code>.</td></tr>
               <tr><td>2026-12-21</td><td>Novas ferramentas de CRM: <code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>, <code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code> e <code>marcar_nao_contatar</code> (planos pagos, liberação gradual, sem consumo de créditos). Chaves ganham permissões (<code>base:consultar</code>, <code>crm:ler</code>, <code>crm:escrever</code>) e validade opcional; chaves antigas continuam enxergando só a base de empresas. As cinco ferramentas da base de empresas não mudaram.</td></tr>
               <tr><td>2026-11-11</td><td>Lançamento do servidor MCP com as ferramentas da base de empresas.</td></tr>
             </tbody>

@@ -72,7 +72,7 @@ Disponíveis apenas em planos pagos, em liberação gradual, com chave de CRM cr
 - salvar_lead (crm:escrever): cria ou atualiza sem duplicar (CNPJ, place_id, telefone com ou sem 9º dígito, e-mail). Campos: lead_id, empresa {cnpj, razao_social, nome_fantasia, cnae}, contato {nome, cargo, telefone, telefone_2, email}, endereco {logradouro, bairro, cidade, uf, cep}, site {status, url}, origem, tags_adicionar, tags_remover, atributos, opt_in_whatsapp {status, origem, data}, etapa_id, motivo_etapa. Exige lead_id ou CNPJ, telefone, e-mail ou place_id. Campo omitido não muda; valor gravado nunca é apagado por vazio. Resposta: { lead_id, card_id, resultado criado|atualizado, campos_alterados, nao_contatar, aviso? }. Erros: parametro_invalido, nao_encontrado, conflito, erro_interno.
 - salvar_leads_lote (crm:escrever): leads (1 a 100, cada um como salvar_lead). Cada item é validado separadamente. Resposta: { totais: { criados, atualizados, erros }, itens: [{ indice, resultado, ... }] }.
 - mover_etapa (crm:escrever): lead_id, etapa_id, etapa_atual_id (opcional, evita sobrescrever), motivo (obrigatório para etapa de perdido), valor. Resposta: { card_id, etapa_anterior_id, etapa_id, alterado, status_negocio active|won|lost, card_criado }. Erros: nao_encontrado, parametro_invalido, conflito, limite_atingido, erro_interno.
-- registrar_interacao (crm:escrever): lead_id, canal (ligacao|nota|reuniao|email), direcao (entrada|saida), resumo (até 2000), chave_idempotencia (8 a 128 caracteres; repetir não duplica), ocorreu_em (opcional, ISO 8601 com fuso). Apenas registra algo que já aconteceu. Resposta: { activity_id, card_id, card_criado }. Erros: nao_encontrado, parametro_invalido, conflito, limite_atingido, erro_interno.
+- registrar_interacao (crm:escrever): lead_id, canal (ligacao|nota|reuniao|email|whatsapp), direcao (entrada|saida), resumo (até 2000), chave_idempotencia (8 a 128 caracteres; repetir não duplica), ocorreu_em (opcional, ISO 8601 com fuso). Apenas registra algo que já aconteceu. Resposta: { activity_id, card_id, card_criado }. Erros: nao_encontrado, parametro_invalido, conflito, limite_atingido, erro_interno.
 - marcar_nao_contatar (crm:escrever): lead_id, motivo. Opt-out permanente do lead e dos leads da organização com o mesmo telefone ou e-mail; cancela follow-ups pendentes. Não há remoção pelo MCP. Seguro repetir. Resposta: { lead_id, leads_afetados, followups_cancelados, ja_estava_marcado }. Erros: nao_encontrado, parametro_invalido, erro_interno.
 
 ### Erros das ferramentas
@@ -92,6 +92,7 @@ Códigos: nao_encontrado, parametro_invalido, sem_permissao, plano_sem_acesso, c
 
 ### Registro de mudanças do MCP
 
+- 2026-12-22: registrar_interacao aceita o canal whatsapp.
 - 2026-12-21: ferramentas de CRM (listar_etapas, buscar_leads, consultar_lead, salvar_lead, salvar_leads_lote, mover_etapa, registrar_interacao, marcar_nao_contatar); permissões por chave (base:consultar, crm:ler, crm:escrever) e validade opcional. As 5 ferramentas da base não mudaram.
 - 2026-11-11: lançamento do MCP com as ferramentas da base de empresas.
 
