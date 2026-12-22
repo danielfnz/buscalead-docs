@@ -1000,12 +1000,23 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           <h3>Como o envio funciona</h3>
           <p>Quem decide o que o assistente pode enviar é você, <strong>somente no painel</strong>, em <strong>Envios pelo MCP</strong>. O assistente não consegue alterar nenhuma destas regras:</p>
           <ul>
-            <li><strong>Aprovação</strong>: ligada por padrão. Cada resposta aguarda um proprietário ou administrador aprovar (ou rejeitar) no painel. Mensagens não aprovadas em 24 horas expiram. Ao aprovar, as regras abaixo são conferidas de novo.</li>
+            <li><strong>Aprovação</strong>: ligada por padrão. Cada resposta aguarda um proprietário ou administrador aprovar (ou rejeitar) no painel. Mensagens não aprovadas em 24 horas expiram. Ao aprovar, as regras abaixo são conferidas de novo. A opção <strong>Executar ações do MCP sem aprovação</strong> desliga essa etapa (veja abaixo).</li>
             <li><strong>Limite diário</strong>, <strong>dias e horários</strong> de envio, no fuso da organização. O padrão é 50 por dia, de segunda a sexta, das 9h às 18h.</li>
             <li><strong>Opt-in</strong>: por padrão só recebe resposta quem autorizou o contato (opt-in registrado no lead) ou já mandou mensagem. Quem pediu para não ser contatado nunca recebe, mesmo com a regra de opt-in desligada.</li>
             <li><strong>Parar todos os envios do MCP</strong>: botão que suspende os envios na hora e descarta a fila de aprovação. Você retoma quando quiser.</li>
             <li><strong>Freio automático</strong>: se muitas mensagens falharem, muitos leads pedirem para não ser contatados ou o número ficar com qualidade ruim na Meta, os envios do MCP são pausados e você decide quando retomar.</li>
           </ul>
+          <h3>Executar ações do MCP sem aprovação</h3>
+          <p>Na aba <strong>MCP</strong> do painel, em <strong>Envios pelo MCP</strong>, o botão <strong>Executar ações do MCP sem aprovação</strong> faz <code>responder_conversa</code> e <code>disparar_campanha</code> executarem na hora, sem fila. Quem liga e desliga é <strong>somente um proprietário ou administrador, somente no painel</strong>: nenhuma ferramenta do MCP e nenhuma chave de API consegue alterar essa opção. Cada alteração fica registrada (quem, quando, de qual valor para qual) e aparece no histórico da tela.</p>
+          <p>O que continua valendo, com ou sem aprovação: as permissões da chave, <code>nao_contatar</code>, o opt-in, a janela de 24h da Meta, o horário e os dias, o limite diário, o <strong>Parar todos os envios do MCP</strong> e a <code>chave_idempotencia</code> (repetir a chamada devolve o mesmo resultado, sem reenviar).</p>
+          <p>Ligar a opção <strong>não executa nem aprova</strong> o que já estava na fila: mensagens e campanhas pendentes continuam aguardando a sua decisão no painel (você aprova, rejeita ou elas expiram em 24 horas).</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Ferramenta</th><th>Com aprovação (padrão)</th><th>Sem aprovação</th></tr></thead>
+            <tbody>
+              <tr><td><code>responder_conversa</code></td><td><code>aguardando_aprovacao</code></td><td><code>enviada</code> ou <code>incerta</code> (ou um erro de regra, como <code>janela_fechada</code>)</td></tr>
+              <tr><td><code>disparar_campanha</code></td><td><code>aguardando_aprovacao</code></td><td><code>enviando</code> ou <code>agendada</code></td></tr>
+            </tbody>
+          </table></div>
           <p>Regras do canal: o MCP envia só texto. Em canais da API oficial da Meta, fora da janela de 24h desde a última mensagem do lead a resposta é recusada com <code>janela_fechada</code> (só template reabre a conversa, e isso não é feito pelo MCP). Se um atendente humano está na conversa, o envio é recusado com <code>atendimento_humano</code>. A resposta sai pelo canal da última conversa com o lead e, ao enviar, o agente de IA daquele lead é pausado.</p>
         </section>
 
@@ -1284,6 +1295,7 @@ Mova o lead da Padaria Exemplo para "Ganho".</pre>
           <div class="tbl"><table>
             <thead><tr><th>Data</th><th>Mudança</th></tr></thead>
             <tbody>
+              <tr><td>2026-12-22</td><td>Opção explícita <strong>Executar ações do MCP sem aprovação</strong> no painel (somente proprietário ou administrador), com histórico de alterações. Ligar não executa o que já está na fila.</td></tr>
               <tr><td>2026-12-22</td><td>Novas ferramentas de campanhas e modelos: <code>listar_modelos</code>, <code>criar_modelo</code>, <code>listar_campanhas</code>, <code>criar_campanha</code>, <code>atualizar_campanha</code>, <code>disparar_campanha</code>, <code>pausar_campanha</code>, <code>consultar_campanha</code> e <code>relatorio_resultados</code>. Novas permissões <code>campanhas:ler</code>, <code>campanhas:gerenciar</code> e <code>campanhas:disparar</code>. Disparo com aprovação no painel (aba MCP), até 50 contatos por campanha.</td></tr>
               <tr><td>2026-12-22</td><td>Novas ferramentas de conversas de WhatsApp: <code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code> e <code>responder_conversa</code>. Novas permissões <code>conversas:ler</code> e <code>conversas:responder</code>. Os envios seguem as regras definidas no painel (aprovação, limite diário, dias e horários, opt-in, parada geral e freio automático). Os códigos <code>janela_fechada</code>, <code>atendimento_humano</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code> e <code>envios_pausados</code> passam a ser devolvidos.</td></tr>
               <tr><td>2026-12-22</td><td><code>registrar_interacao</code> aceita o canal <code>whatsapp</code>.</td></tr>

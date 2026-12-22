@@ -96,6 +96,8 @@ Disponíveis nos mesmos planos e liberação do CRM. Atuam na organização da c
 
 Regras de envio (definidas só no painel, em "Envios pelo MCP"; o assistente não as altera): aprovação (padrão ligada, pendente expira em 24h), limite diário (padrão 50), dias e horários (padrão seg-sex, 9h-18h), opt-in exigido (quem pediu para não ser contatado nunca recebe), "Parar todos os envios do MCP" e freio automático. Fora da janela de 24h da API oficial da Meta a resposta é recusada com janela_fechada (o MCP não envia template). Responder pausa o agente de IA daquele lead.
 
+Executar ações do MCP sem aprovação: opção do painel (aba MCP, "Envios pelo MCP"), só proprietário/administrador, só no painel; nenhuma ferramenta nem chave de API a altera, e cada alteração é registrada (quem, quando, de/para) e listada no histórico da tela. Ligada, responder_conversa devolve enviada ou incerta (ou erro de regra) e disparar_campanha devolve enviando ou agendada, nunca aguardando_aprovacao. Continuam valendo: permissões da chave, nao_contatar, opt-in, janela de 24h, horário e dias, limite diário, "Parar todos os envios do MCP" e chave_idempotencia (replay devolve o mesmo resultado). Ligar NÃO executa nem aprova itens que já estavam na fila: seguem aguardando decisão no painel ou expiram em 24h. Com a opção desligada (padrão) as duas ferramentas devolvem aguardando_aprovacao.
+
 ### Ferramentas de campanhas e modelos (não consomem créditos)
 
 Mesmos planos e liberação do CRM. Atuam na organização da chave; id de outra organização responde nao_encontrado. Campos de texto da organização (nome de campanha, corpo de modelo) vêm com origem_conteudo "organizacao".
@@ -130,6 +132,7 @@ Códigos: nao_encontrado, parametro_invalido, sem_permissao, plano_sem_acesso, c
 
 ### Registro de mudanças do MCP
 
+- 2026-12-22: opção explícita "Executar ações do MCP sem aprovação" no painel (só proprietário/administrador), com histórico de alterações; não executa a fila existente.
 - 2026-12-22: ferramentas de campanhas e modelos (listar_modelos, criar_modelo, listar_campanhas, criar_campanha, atualizar_campanha, disparar_campanha, pausar_campanha, consultar_campanha, relatorio_resultados); permissões campanhas:ler, campanhas:gerenciar e campanhas:disparar; disparo com aprovação no painel (aba MCP), até 50 contatos por campanha.
 - 2026-12-22: ferramentas de conversas de WhatsApp (listar_conversas, ler_conversa, consultar_whatsapp, responder_conversa); permissões conversas:ler e conversas:responder; envios seguem as regras do painel (aprovação, limite diário, horário, opt-in, parada geral, freio automático); os códigos janela_fechada, atendimento_humano, nao_contatar, sem_opt_in, fora_do_horario e envios_pausados passam a ser devolvidos.
 - 2026-12-22: registrar_interacao aceita o canal whatsapp.
