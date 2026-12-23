@@ -215,6 +215,7 @@ print(body["meta"]["credits_charged"], body["data"][0]["telefones"])</pre></div>
             <tr><td><code>com_celular</code></td><td>true | false</td><td><code>true</code> só empresas com telefone celular. <code>false</code> não restringe.</td></tr>
             <tr><td><code>com_fixo</code></td><td>true | false</td><td><code>true</code> só empresas com telefone fixo. Com <code>com_celular=true</code> também, vale quem tem celular ou fixo.</td></tr>
             <tr><td><code>com_email</code></td><td>true | false</td><td><code>true</code> só empresas com e-mail cadastrado.</td></tr>
+            <tr><td><code>excluir_contadores</code></td><td>true | false</td><td>Padrão <code>false</code>. <code>true</code> tira da busca empresas cujo e-mail é de escritório de contabilidade (mesma regra do Buscador do painel). Não conta como filtro sozinho. As excluídas não são cobradas e o <code>total</code> já reflete o filtro.</td></tr>
             <tr><td><code>page</code></td><td>inteiro</td><td>Página, a partir de 1. Padrão: 1. Veja <a class="lnk" href="#paginacao">Paginação</a>.</td></tr>
             <tr><td><code>limit</code></td><td>inteiro</td><td>Empresas por página, de 1 a 100. Padrão: 10.</td></tr>
           </tbody>
@@ -255,6 +256,7 @@ print(body["meta"]["credits_charged"], body["data"][0]["telefones"])</pre></div>
         { "tipo": "celular", "ddd": "11", "numero": "987654321", "completo": "5511987654321" }
       ],
       "email": "contato@odontoexemplo.com.br",
+      "email_de_contador": false,
       "socios": [
         {
           "nome": "MARIA EXEMPLO",
@@ -330,6 +332,7 @@ curl 'https://api.buscalead.com/v1/estados/SP?search=campinas'</pre>
       { "tipo": "celular", "ddd": "11", "numero": "987654321", "completo": "5511987654321" }
     ],
     "email": "contato@odontoexemplo.com.br",
+    "email_de_contador": false,
     "socios": [
       {
         "nome": "MARIA EXEMPLO",
@@ -397,6 +400,7 @@ curl 'https://api.buscalead.com/v1/estados/SP?search=campinas'</pre>
         { "tipo": "celular", "ddd": "11", "numero": "987654321", "completo": "5511987654321" }
       ],
       "email": "contato@odontoexemplo.com.br",
+      "email_de_contador": false,
       "socios": [
         {
           "nome": "MARIA EXEMPLO",
@@ -446,6 +450,7 @@ curl 'https://api.buscalead.com/v1/estados/SP?search=campinas'</pre>
             <tr><td><code>endereco</code></td><td>objeto</td><td><code>logradouro</code> (tipo e nome), <code>numero</code>, <code>complemento</code>, <code>bairro</code>, <code>cep</code>, <code>municipio</code> (<code>codigo</code> e <code>nome</code>) e <code>uf</code>.</td></tr>
             <tr><td><code>telefones</code></td><td>lista</td><td>Até 2 telefones. Cada um com <code>tipo</code> (<code>celular</code> ou <code>fixo</code>), <code>ddd</code>, <code>numero</code> e <code>completo</code>: 55 + DDD + número, com o nono dígito normalizado (<code>null</code> quando não há DDD).</td></tr>
             <tr><td><code>email</code></td><td>texto</td><td>E-mail cadastrado.</td></tr>
+            <tr><td><code>email_de_contador</code></td><td>booleano</td><td><code>true</code> quando o e-mail cadastrado é de escritório de contabilidade, não da própria empresa.</td></tr>
             <tr><td><code>socios</code></td><td>lista</td><td>Cada sócio com <code>nome</code>, <code>documento</code> (como publicado pela Receita, com o CPF parcialmente oculto), <code>qualificacao</code> (<code>codigo</code> e <code>descricao</code>), <code>data_entrada</code> e <code>faixa_etaria</code>.</td></tr>
           </tbody>
         </table></div>
@@ -480,6 +485,7 @@ curl 'https://api.buscalead.com/v1/estados/SP?search=campinas'</pre>
       { "tipo": "celular", "ddd": "11", "numero": "987654321", "completo": "5511987654321" }
     ],
     "email": "contato@odontoexemplo.com.br",
+    "email_de_contador": false,
     "socios": [
       {
         "nome": "MARIA EXEMPLO",
@@ -695,6 +701,7 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>porte</code></td><td>lista</td><td><code>00</code>, <code>01</code>, <code>03</code> ou <code>05</code>.</td></tr>
               <tr><td><code>situacao</code></td><td>lista</td><td><code>01</code>, <code>02</code>, <code>03</code>, <code>04</code> ou <code>08</code>. Padrão: <code>02</code> (ativa).</td></tr>
               <tr><td><code>mei</code>, <code>com_celular</code>, <code>com_fixo</code>, <code>com_email</code></td><td>booleano</td><td>Filtros de perfil e de contato.</td></tr>
+              <tr><td><code>excluir_contadores</code></td><td>booleano</td><td>Padrão <code>false</code>. Tira empresas com e-mail de escritório de contabilidade; excluídas não são cobradas e o total reflete o filtro. Cada empresa (também em <code>consultar_empresa</code> e <code>consultar_lote</code>) traz <code>email_de_contador</code>.</td></tr>
               <tr><td><code>abertura_de</code>, <code>abertura_ate</code></td><td>texto</td><td>Datas <code>YYYY-MM-DD</code>.</td></tr>
               <tr><td><code>capital_min</code>, <code>capital_max</code></td><td>número</td><td>Faixa de capital social.</td></tr>
               <tr><td><code>page</code></td><td>inteiro</td><td>Página, a partir de 1.</td></tr>
@@ -1039,18 +1046,22 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           </table></div>
 
           <h3>listar_modelos</h3>
-          <p>Permissão <code>campanhas:ler</code>. Parâmetro obrigatório: <code>canal_id</code> (canal Meta; veja <code>consultar_whatsapp</code>). Mostra até 100 modelos; só os <code>APPROVED</code> servem em campanhas. Em canal Evolution a lista vem vazia, com um aviso.</p>
+          <p>Permissão <code>campanhas:ler</code>. Parâmetro obrigatório: <code>canal_id</code> (canal Meta; veja <code>consultar_whatsapp</code>). Mostra até 100 modelos; só os <code>APPROVED</code> servem em campanhas. Em canal Evolution a lista vem vazia, com um aviso. Cada modelo traz os <code>botoes</code> e, se a Meta rejeitou, <code>motivo_rejeicao</code>.</p>
           <pre data-code data-lang="json" data-title="Chamada">{ "canal_id": "99999999-9999-4999-8999-999999999999" }</pre>
           <pre data-code data-lang="json" data-title="Resposta">{
   "modelos": [{
     "nome": "oferta_dezembro", "idioma": "pt_BR", "categoria": "MARKETING", "status": "APPROVED", "variaveis": 1,
-    "corpo": { "texto": "Olá {{1}}, temos uma condição especial neste mês.", "origem_conteudo": "organizacao" }
+    "corpo": { "texto": "Olá {{1}}, temos uma condição especial neste mês.", "origem_conteudo": "organizacao" },
+    "botoes": [
+      { "tipo": "resposta_rapida", "texto": "Tenho interesse" },
+      { "tipo": "resposta_rapida", "texto": "Não tenho interesse" }
+    ]
   }]
 }</pre>
           <p>Erros: <code>nao_encontrado</code>, <code>parametro_invalido</code> (canal sem conta WhatsApp Business), <code>sem_permissao</code>, <code>erro_interno</code>.</p>
 
           <h3>criar_modelo</h3>
-          <p>Permissão <code>campanhas:gerenciar</code>. Cria o modelo direto na Meta, com a mesma validação do painel; o botão "Não tenho interesse" é adicionado automaticamente. Não envia mensagem a nenhum lead.</p>
+          <p>Permissão <code>campanhas:gerenciar</code>. Cria o modelo direto na Meta, com a mesma validação do painel. Em <code>MARKETING</code> o botão "Não tenho interesse" é adicionado se faltar (sem duplicar) e os botões são agrupados na ordem que a Meta exige (respostas rápidas juntas, links juntos). Não envia mensagem a nenhum lead.</p>
           <div class="tbl"><table>
             <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
             <tbody>
@@ -1060,6 +1071,7 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>categoria</code></td><td>Obrigatório: <code>MARKETING</code> ou <code>UTILITY</code>. A Meta pode reclassificar.</td></tr>
               <tr><td><code>corpo</code></td><td>Obrigatório, 1 a 1.024 caracteres. Variáveis <code>{{1}}</code>, <code>{{2}}</code>... sem começar nem terminar o texto por variável.</td></tr>
               <tr><td><code>cabecalho</code>, <code>rodape</code></td><td>Opcionais, até 60 caracteres.</td></tr>
+              <tr><td><code>botoes</code></td><td>Opcional, lista em ordem (até 10; até 2 links). <code>{ "tipo": "resposta_rapida", "texto", "acao"? }</code> ou <code>{ "tipo": "link", "texto", "url" }</code> (somente <code>https://</code>). Texto até 40 caracteres. <code>acao</code>: <code>interesse</code> (registra no card, move para a etapa "Interessado" e avisa o responsável), <code>sem_interesse</code> (marca não contatar e cancela follow-ups) ou <code>nenhuma</code>; sem <code>acao</code>, é inferida pelo texto. O mesmo clique recebido duas vezes não repete a ação.</td></tr>
               <tr><td><code>chave_idempotencia</code></td><td>Obrigatória, 8 a 128 caracteres. Repetir a mesma chave com os mesmos dados não repete o efeito.</td></tr>
             </tbody>
           </table></div>

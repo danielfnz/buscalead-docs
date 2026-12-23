@@ -406,7 +406,7 @@ test.describe('produto (index.html)', () => {
 // ═════════════════════════════════════════════════════════════════════════════
 
 // query.ts → KNOWN_PARAMETERS (qualquer outro nome = 400 invalid_parameter)
-const KNOWN_PARAMS = ['cnae', 'incluir_cnae_secundario', 'uf', 'municipio', 'bairro', 'cep', 'porte', 'situacao', 'mei', 'abertura_de', 'abertura_ate', 'capital_min', 'capital_max', 'com_celular', 'com_fixo', 'com_email', 'page', 'limit'];
+const KNOWN_PARAMS = ['cnae', 'incluir_cnae_secundario', 'uf', 'municipio', 'bairro', 'cep', 'porte', 'situacao', 'mei', 'abertura_de', 'abertura_ate', 'capital_min', 'capital_max', 'com_celular', 'com_fixo', 'com_email', 'excluir_contadores', 'page', 'limit'];
 
 // errors.ts + empresas.ts + query.ts + auth.ts: status → códigos estáveis do envelope { error, message }
 const ERROR_CODES: Record<number, string[]> = {
@@ -425,7 +425,7 @@ const ERROR_CODES: Record<number, string[]> = {
 
 // empresa-dto.ts → EmpresaV2 (chaves permitidas por objeto)
 const EMPRESA_SHAPE: Record<string, string[]> = {
-    '': ['cnpj', 'razao_social', 'nome_fantasia', 'tipo', 'situacao', 'data_abertura', 'porte', 'natureza_juridica', 'capital_social', 'simples', 'mei', 'cnae_principal', 'cnaes_secundarios', 'endereco', 'telefones', 'email', 'socios'],
+    '': ['cnpj', 'razao_social', 'nome_fantasia', 'tipo', 'situacao', 'data_abertura', 'porte', 'natureza_juridica', 'capital_social', 'simples', 'mei', 'cnae_principal', 'cnaes_secundarios', 'endereco', 'telefones', 'email', 'email_de_contador', 'socios'],
     situacao: ['codigo', 'descricao', 'data', 'motivo'],
     porte: ['codigo', 'descricao'],
     natureza_juridica: ['codigo', 'descricao'],
