@@ -588,7 +588,7 @@ for (let page = 1; ; page++) {
           <thead><tr><th>Grupo</th><th>Ferramentas</th><th>Custo</th><th>Quem acessa</th></tr></thead>
           <tbody>
             <tr><td>Base de empresas</td><td><code>buscar_empresas</code>, <code>consultar_empresa</code>, <code>consultar_lote</code>, <code>consultar_saldo</code>, <code>buscar_referencias</code></td><td>créditos (veja cada uma)</td><td>Qualquer chave</td></tr>
-            <tr><td>CRM</td><td><code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>, <code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code>, <code>marcar_nao_contatar</code></td><td>não consomem créditos</td><td>Planos pagos, em liberação gradual, com chave de CRM</td></tr>
+            <tr><td>CRM</td><td><code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>, <code>listar_negocios</code>, <code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code>, <code>definir_proximo_passo</code>, <code>marcar_nao_contatar</code></td><td>não consomem créditos</td><td>Planos pagos, em liberação gradual, com chave de CRM</td></tr>
             <tr><td>Conversas de WhatsApp</td><td><code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code>, <code>responder_conversa</code></td><td>não consomem créditos</td><td>Planos pagos, em liberação gradual, com permissão de conversas</td></tr>
           </tbody>
         </table></div>
@@ -772,10 +772,12 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>listar_etapas</code></td><td><code>crm:ler</code></td><td>Funis de vendas e suas etapas, com a contagem de negócios.</td></tr>
               <tr><td><code>buscar_leads</code></td><td><code>crm:ler</code></td><td>Busca leads salvos no CRM, com filtros e paginação.</td></tr>
               <tr><td><code>consultar_lead</code></td><td><code>crm:ler</code></td><td>Ficha completa de um lead e suas últimas 20 interações.</td></tr>
+              <tr><td><code>listar_negocios</code></td><td><code>crm:ler</code></td><td>Todos os negócios de um lead ou de uma etapa, com responsável, datas e última mudança.</td></tr>
               <tr><td><code>salvar_lead</code></td><td><code>crm:escrever</code></td><td>Cria ou atualiza um lead, sem duplicar, e garante o negócio no funil.</td></tr>
               <tr><td><code>salvar_leads_lote</code></td><td><code>crm:escrever</code></td><td>Até 100 leads por chamada, com resultado por item.</td></tr>
               <tr><td><code>mover_etapa</code></td><td><code>crm:escrever</code></td><td>Move o negócio de um lead de etapa (ganho, perdido ou aberto).</td></tr>
               <tr><td><code>registrar_interacao</code></td><td><code>crm:escrever</code></td><td>Registra ligação, nota, reunião ou e-mail que já aconteceu.</td></tr>
+              <tr><td><code>definir_proximo_passo</code></td><td><code>crm:escrever</code></td><td>Define o que fazer a seguir em um negócio, com prazo e responsável.</td></tr>
               <tr><td><code>marcar_nao_contatar</code></td><td><code>crm:escrever</code></td><td>Marca o lead como "não contatar" (permanente).</td></tr>
             </tbody>
           </table></div>
@@ -835,6 +837,27 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
 }</pre>
           <p>Erros: <code>nao_encontrado</code>, <code>erro_interno</code>.</p>
 
+          <h3>listar_negocios</h3>
+          <p>Parâmetros: <code>lead_id</code> (todos os negócios de vendas do lead, em qualquer funil) e/ou <code>etapa_id</code> (todos os da etapa); informe ao menos um. Opcionais: <code>limite</code> (1 a 100, padrão 50) e <code>cursor</code>. Não traz telefone nem e-mail.</p>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "negocios": [{
+    "negocio_id": "66666666-6666-4666-8666-666666666666",
+    "lead_id": "44444444-4444-4444-8444-444444444444",
+    "funil": { "id": "11111111-1111-4111-8111-111111111111", "nome": "Vendas" },
+    "etapa": { "id": "22222222-2222-4222-8222-222222222222", "nome": "Proposta", "tipo": "aberta" },
+    "status": "active", "valor": 1500, "responsavel": { "id": "88888888-8888-4888-8888-888888888888", "nome": "Ana Exemplo" },
+    "humano_atendendo": false,
+    "criado_em": "2026-12-01T13:00:00.000Z", "atualizado_em": "2026-12-20T13:00:00.000Z",
+    "fechado_em": null, "previsao_fechamento": null,
+    "ultima_mudanca_etapa": { "por": "mcp", "em": "2026-12-20T13:00:00.000Z" },
+    "ultima_atividade_em": "2026-12-20T13:00:00.000Z", "ultima_mensagem_em": null,
+    "proxima_atividade": { "tipo": "task", "em": "2027-01-05T12:00:00.000Z" },
+    "dados_terceiro": { "origem_conteudo": "terceiro", "nome": "Padaria Exemplo", "motivo_perda": null, "proxima_atividade": "Ligar para confirmar a proposta" }
+  }],
+  "proximo_cursor": null
+}</pre>
+          <p>Em <code>ultima_mudanca_etapa</code>, <code>por</code> é <code>pessoa</code>, <code>ia</code>, <code>mcp</code>, <code>sistema</code> ou <code>desconhecido</code> (o último registro, em <code>ultimo_registro</code>, não corresponde à etapa atual). <code>null</code>: nenhuma mudança registrada. Erros: <code>parametro_invalido</code>, <code>nao_encontrado</code>, <code>erro_interno</code>.</p>
+
           <h3>salvar_lead</h3>
           <p>Cria o lead ou atualiza o existente, procurando por CNPJ, <code>place_id</code>, telefone (com ou sem o 9º dígito) e e-mail. Campo omitido não muda e um valor gravado nunca é apagado por valor vazio. Exige <code>lead_id</code> ou ao menos CNPJ, telefone, e-mail ou <code>place_id</code> (em <code>atributos</code>). Não envia mensagem, não altera "não contatar" e não acessa o site informado.</p>
           <div class="tbl"><table>
@@ -883,8 +906,9 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
             <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
             <tbody>
               <tr><td><code>lead_id</code>, <code>etapa_id</code></td><td>Obrigatórios. A etapa precisa ser de um funil de vendas da organização.</td></tr>
+              <tr><td><code>negocio_id</code></td><td>Opcional. Move exatamente esse negócio, que tem de ser do lead (veja <code>listar_negocios</code>). Sem ele, move o negócio ativo mais recente.</td></tr>
               <tr><td><code>etapa_atual_id</code></td><td>Etapa em que você viu o negócio. Se ele já saiu dela, a chamada falha com <code>conflito</code> em vez de sobrescrever.</td></tr>
-              <tr><td><code>motivo</code></td><td>Até 500 caracteres. Obrigatório para etapa de perdido.</td></tr>
+              <tr><td><code>motivo</code></td><td>Até 500 caracteres, gravado no histórico. Obrigatório para etapa de perdido.</td></tr>
               <tr><td><code>valor</code></td><td>Valor do negócio em reais, atualizado junto.</td></tr>
             </tbody>
           </table></div>
@@ -912,6 +936,27 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           </table></div>
           <pre data-code data-lang="json" data-title="Resposta">{ "activity_id": "77777777-7777-4777-8777-777777777777", "card_id": "66666666-6666-4666-8666-666666666666", "card_criado": false }</pre>
           <p>Erros: <code>nao_encontrado</code>, <code>parametro_invalido</code>, <code>conflito</code>, <code>limite_atingido</code>, <code>erro_interno</code>.</p>
+
+          <h3>definir_proximo_passo</h3>
+          <p>Cria uma tarefa pendente no negócio e substitui o passo anterior definido por esta ferramenta; tarefas criadas por pessoas não mudam. Não envia mensagem ao lead nem aviso à equipe e não agenda reunião.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Parâmetro</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><code>negocio_id</code></td><td>Obrigatório. Negócio aberto, de um funil de vendas (veja <code>listar_negocios</code>).</td></tr>
+              <tr><td><code>passo</code></td><td>Obrigatório, até 300 caracteres. Nota interna: o lead não vê.</td></tr>
+              <tr><td><code>prazo</code></td><td>Obrigatório, ISO 8601 com fuso, no futuro e em até um ano.</td></tr>
+              <tr><td><code>responsavel_id</code></td><td>Opcional. Membro da organização; também vira o responsável do negócio. Sem ele, mantém o atual.</td></tr>
+              <tr><td><code>chave_idempotencia</code></td><td>Obrigatória, 8 a 128 caracteres. Repetir a mesma chave com os mesmos dados não duplica.</td></tr>
+            </tbody>
+          </table></div>
+          <pre data-code data-lang="json" data-title="Resposta">{
+  "negocio_id": "66666666-6666-4666-8666-666666666666",
+  "atividade_id": "77777777-7777-4777-8777-777777777777",
+  "prazo": "2027-01-05T12:00:00.000Z",
+  "responsavel_id": "88888888-8888-4888-8888-888888888888",
+  "responsavel_alterado": false, "substituidas": []
+}</pre>
+          <p>Erros: <code>nao_encontrado</code>, <code>parametro_invalido</code> (por exemplo, negócio encerrado), <code>conflito</code>, <code>erro_interno</code>.</p>
 
           <h3>marcar_nao_contatar</h3>
           <p>Parâmetros: <code>lead_id</code> e <code>motivo</code> (1 a 500 caracteres). Marca o lead, e qualquer outro lead da organização com o mesmo telefone ou e-mail, como "não contatar", bloqueando novos envios por WhatsApp e e-mail e cancelando os follow-ups pendentes do agente de IA. É permanente: <strong>não há como remover pelo MCP</strong>, a remoção é manual no painel. É seguro repetir: quem já estava marcado mantém data, autor e motivo originais.</p>
@@ -1038,8 +1083,10 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
               <tr><td><code>listar_campanhas</code></td><td><code>campanhas:ler</code></td><td>Lista as campanhas da organização.</td></tr>
               <tr><td><code>criar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Cria um rascunho com prévia. Não envia.</td></tr>
               <tr><td><code>atualizar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Edita o rascunho.</td></tr>
+              <tr><td><code>revisar_campanha</code></td><td><code>campanhas:ler</code></td><td>Mostra o que a campanha vai enviar e devolve a impressão digital da revisão.</td></tr>
               <tr><td><code>disparar_campanha</code></td><td><code>campanhas:disparar</code></td><td>Inicia o envio na hora.</td></tr>
               <tr><td><code>pausar_campanha</code></td><td><code>campanhas:gerenciar</code></td><td>Pausa uma campanha enviando ou agendada.</td></tr>
+              <tr><td><code>pausar_envios</code></td><td><code>campanhas:gerenciar</code></td><td>Para todos os envios do MCP. Só uma pessoa no painel retoma.</td></tr>
               <tr><td><code>consultar_campanha</code></td><td><code>campanhas:ler</code></td><td>Andamento e resultado de uma campanha.</td></tr>
               <tr><td><code>relatorio_resultados</code></td><td><code>campanhas:ler</code></td><td>Resultados de um período.</td></tr>
             </tbody>
@@ -1139,6 +1186,12 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
           <pre data-code data-lang="json" data-title="Resposta">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "status": "draft", "previa": { "audience_count": 2, "sendable_count": 1, "excluded_count": 1, "estimated_cost_brl": 0.36 } }</pre>
           <p>Erros: <code>conflito</code> (campanha do painel, ou já disparada ou pausada), <code>parametro_invalido</code>, <code>nao_encontrado</code>, <code>sem_permissao</code>, <code>erro_interno</code>.</p>
 
+          <h3>revisar_campanha</h3>
+          <p>Permissão <code>campanhas:ler</code>. Parâmetro: <code>campanha_id</code> (campanha criada pelo MCP). Devolve <code>textos</code>, <code>amostra</code> de até 3 pessoas, <code>agendada_para</code>, <code>previa</code> e <code>impressao_digital</code>. Passe a impressão em <code>disparar_campanha</code> (opcional) para que só saia o que foi revisado: se conteúdo, público, agenda ou modelo mudar, a chamada volta <code>conflito</code> e nada é enviado. Não envia mensagem.</p>
+
+          <h3>pausar_envios</h3>
+          <p>Permissão <code>campanhas:gerenciar</code>. Parâmetro: <code>motivo</code> (1 a 200 caracteres, sem dados de leads). Para todos os envios do MCP na organização: respostas, campanhas e follow-ups. Só pausa: retomar exige uma pessoa no painel.</p>
+
           <h3>disparar_campanha</h3>
           <p>Permissão <code>campanhas:disparar</code> (separada de propósito: dá para deixar um assistente montar campanhas sem poder dispará-las). Parâmetros obrigatórios: <code>campanha_id</code> e <code>chave_idempotencia</code> (8 a 128 caracteres). Dispara um rascunho ou retoma uma campanha pausada. A campanha precisa ter <code>agente_id</code>.</p>
           <pre data-code data-lang="json" data-title="Chamada">{ "campanha_id": "55555555-5555-4555-8555-555555555555", "chave_idempotencia": "disparo-dez-2026-12-22-01" }</pre>
@@ -1184,12 +1237,12 @@ bearer_token_env_var = "BUSCALEAD_API_KEY"</pre>
             <thead><tr><th>Escopo</th><th>Libera</th></tr></thead>
             <tbody>
               <tr><td><code>base:consultar</code></td><td>As 5 ferramentas da base de empresas. É o padrão.</td></tr>
-              <tr><td><code>crm:ler</code></td><td><code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>.</td></tr>
-              <tr><td><code>crm:escrever</code></td><td><code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code>, <code>marcar_nao_contatar</code>.</td></tr>
+              <tr><td><code>crm:ler</code></td><td><code>listar_etapas</code>, <code>buscar_leads</code>, <code>consultar_lead</code>, <code>listar_negocios</code>.</td></tr>
+              <tr><td><code>crm:escrever</code></td><td><code>salvar_lead</code>, <code>salvar_leads_lote</code>, <code>mover_etapa</code>, <code>registrar_interacao</code>, <code>definir_proximo_passo</code>, <code>marcar_nao_contatar</code>.</td></tr>
               <tr><td><code>conversas:ler</code></td><td><code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code>.</td></tr>
               <tr><td><code>conversas:responder</code></td><td><code>responder_conversa</code>. Combine com <code>conversas:ler</code> para o assistente ver a conversa antes de responder.</td></tr>
-              <tr><td><code>campanhas:ler</code></td><td><code>listar_modelos</code>, <code>listar_campanhas</code>, <code>consultar_campanha</code>, <code>relatorio_resultados</code>.</td></tr>
-              <tr><td><code>campanhas:gerenciar</code></td><td><code>criar_modelo</code>, <code>criar_campanha</code>, <code>atualizar_campanha</code>, <code>pausar_campanha</code>. Monta campanhas, mas não dispara.</td></tr>
+              <tr><td><code>campanhas:ler</code></td><td><code>listar_modelos</code>, <code>listar_campanhas</code>, <code>consultar_campanha</code>, <code>revisar_campanha</code>, <code>relatorio_resultados</code>.</td></tr>
+              <tr><td><code>campanhas:gerenciar</code></td><td><code>criar_modelo</code>, <code>criar_campanha</code>, <code>atualizar_campanha</code>, <code>pausar_campanha</code>, <code>pausar_envios</code>. Monta campanhas, mas não dispara.</td></tr>
               <tr><td><code>campanhas:disparar</code></td><td><code>disparar_campanha</code>. Combine com <code>campanhas:gerenciar</code> e <code>campanhas:ler</code>.</td></tr>
             </tbody>
           </table></div>
@@ -1288,6 +1341,8 @@ Mova o lead da Padaria Exemplo para "Ganho".</pre>
           <div class="tbl"><table>
             <thead><tr><th>Data</th><th>Mudança</th></tr></thead>
             <tbody>
+              <tr><td>2026-12-29</td><td>Novas ferramentas <code>revisar_campanha</code> e <code>pausar_envios</code>. <code>disparar_campanha</code> aceita <code>impressao_digital</code> (opcional).</td></tr>
+              <tr><td>2026-12-29</td><td>Novas ferramentas <code>listar_negocios</code> e <code>definir_proximo_passo</code>. <code>mover_etapa</code> aceita <code>negocio_id</code>; sem ele, funciona como antes.</td></tr>
               <tr><td>2026-12-22</td><td>O MCP executa as ações na hora: não há etapa de aprovação. As regras automáticas (permissões, não contatar, opt-in, janela de 24h, horário, limite diário, parar tudo e freio automático) sempre valem.</td></tr>
               <tr><td>2026-12-22</td><td>Novas ferramentas de campanhas e modelos: <code>listar_modelos</code>, <code>criar_modelo</code>, <code>listar_campanhas</code>, <code>criar_campanha</code>, <code>atualizar_campanha</code>, <code>disparar_campanha</code>, <code>pausar_campanha</code>, <code>consultar_campanha</code> e <code>relatorio_resultados</code>. Novas permissões <code>campanhas:ler</code>, <code>campanhas:gerenciar</code> e <code>campanhas:disparar</code>. Disparo com aprovação no painel (aba MCP), até 50 contatos por campanha.</td></tr>
               <tr><td>2026-12-22</td><td>Novas ferramentas de conversas de WhatsApp: <code>listar_conversas</code>, <code>ler_conversa</code>, <code>consultar_whatsapp</code> e <code>responder_conversa</code>. Novas permissões <code>conversas:ler</code> e <code>conversas:responder</code>. Os envios seguem as regras definidas no painel (aprovação, limite diário, dias e horários, opt-in, parada geral e freio automático). Os códigos <code>janela_fechada</code>, <code>atendimento_humano</code>, <code>nao_contatar</code>, <code>sem_opt_in</code>, <code>fora_do_horario</code> e <code>envios_pausados</code> passam a ser devolvidos.</td></tr>
